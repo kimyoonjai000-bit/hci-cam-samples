@@ -27,3 +27,15 @@ function tone(freq, at, len, vol) {
 export const ding = () => { tone(880, 0, 0.22, 0.5); tone(1320, 0.13, 0.22, 0.5); };
 // Shutter: two quick clicks.
 export const click = () => { tone(1500, 0, 0.06, 0.6); tone(1500, 0.12, 0.06, 0.6); };
+
+// A plain beep of a chosen pitch and length (progress sounds in sample B).
+export function beep(freq = 880, durationMs = 150) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.frequency.value = freq;
+  gain.gain.value = 0.3;
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + durationMs / 1000);
+}

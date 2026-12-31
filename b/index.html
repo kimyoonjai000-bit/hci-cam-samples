@@ -3,15 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
 <title>샘플 B — 혼자 찍는 사람용 (소리 안내)</title>
+<!-- Installable as a home-screen app (iPhone: Share > Add to Home Screen) -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="샘플 B">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/inapp.js"></script>
 </head>
-<body>
+<body style="--reserve: 330px">
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 B · v3</span>
+  <span class="tag">샘플 B · v19</span>
   <h1>혼자서 나를 찍을 때<br>소리로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
@@ -20,35 +29,59 @@
     <li>폰의 <b>무음 모드를 끄고</b> 음량을 올려요.</li>
     <li><b>시작</b>을 누르고, 카메라 사용을 <b>허용</b>해요.</li>
     <li>폰을 <b>뒤집어서</b> 뒷면 카메라가 내 얼굴을 보게 들어요. (팔을 뻗은 정도의 거리)</li>
-    <li>화면은 보지 말고, <b>들리는 말대로 폰을 움직여요.</b></li>
-    <li>"좋아요"가 들리면 <b>그대로 잠깐 멈춰요.</b> 찰칵 소리와 함께 자동으로 찍혀요. 그다음 폰을 돌려 사진을 확인해요.</li>
+    <li>화면은 보지 말고, <b>들리는 말대로 폰을 움직여요.</b> 조건이 하나씩 맞을 때마다 짧은 "삑" 소리가 나요.</li>
+    <li>긴 "삐—" 소리와 "좋아요"가 들리면 <b>그대로 있어요.</b> 찰칵 소리와 함께 자동으로 찍히고, 그대로 있으면 1.5초마다 계속 찍혀요.</li>
+    <li>폰을 돌려 아래쪽 <b>작은 사진</b>을 누르면 크게 보고, 넘겨 보고, <b>저장·공유·삭제</b>할 수 있어요.</li>
   </ol>
   <button id="go" class="btn" disabled>불러오는 중…</button>
   <div id="err" class="err" hidden></div>
-  <p class="small">카메라 화면은 이 폰 안에서만 처리되고 어디로도 전송되지 않아요.<br>찍은 사진은 이 화면에만 보이고 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.<br>목표 위치는 임시값이에요.</p>
+  <p class="small">카메라 화면은 이 폰 안에서만 처리되고 어디로도 전송되지 않아요.<br>찍은 사진은 이 폰 안에만 있어요. <b>저장</b>을 눌러야 갤러리에 저장되고, 페이지를 닫으면 사라져요.<br>목표 위치와 각도는 임시값이에요.</p>
 </div>
 
-<!-- 2) Live screen (the user is not expected to look at it) -->
+<!-- 2) Live screen (the user is not expected to look at it while shooting) -->
 <div id="app" hidden>
-  <div id="hint"><span class="ico">🔊</span><span class="txt">준비 중…</span></div>
+  <div class="bbar">
+    <div id="hint"><span class="ico">🔊</span><span class="txt">준비 중…</span></div>
+    <button id="numBtn" class="ibtn" aria-label="숫자 보기">i</button>
+  </div>
   <div id="stage" class="stage">
     <!-- playsinline + muted are required for inline video on iPhone Safari -->
     <video id="video" autoplay playsinline muted></video>
+    <!-- 3 x 3 grid, and the point where the tip of the nose should be -->
+    <div id="grid" class="grid">
+      <i class="v" style="left:33.333%"></i><i class="v" style="left:66.666%"></i>
+      <i class="h" style="top:33.333%"></i><i class="h" style="top:66.666%"></i>
+      <i class="target"></i>
+    </div>
+    <div id="numbers" class="numbers" hidden></div>
+    <div id="flash" class="flash"></div>
   </div>
+  <div id="zoomBar" class="zoombar"></div>
   <div class="chips">
-    <span id="cX" class="chip">좌우</span>
-    <span id="cY" class="chip">높이</span>
-    <span id="cH" class="chip">거리</span>
+    <span id="cDist" class="chip">거리</span>
+    <span id="cNose" class="chip">코 높이</span>
+    <span id="cCenter" class="chip">가운데</span>
+    <span id="cAngle" class="chip">각도</span>
+    <span id="cStill" class="chip">멈춤</span>
   </div>
-  <div class="foot small">샘플 B · 임시 목표값 · 화면은 폰 밖으로 나가지 않음<br>이 화면은 안 봐도 돼요. 소리만 들으세요.</div>
+  <div class="strip">
+    <div class="count"><b id="photoCount">0</b>장</div>
+    <div id="gallery" class="gallery"><span id="emptyHint">코끝을 윗줄 가운데(노란 원)에 맞추면 찍혀요</span></div>
+  </div>
 </div>
 
-<!-- 3) Result screen -->
-<div id="result" hidden>
-  <div id="pic" class="pic"></div>
-  <div class="verdict">✔ 소리 안내만으로 찍은 사진이에요</div>
-  <p class="small">이 사진은 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.</p>
-  <button id="again" class="btn">다시 찍기</button>
+<!-- 3) Photo viewer -->
+<div id="viewer" class="viewer" hidden>
+  <div id="viewerCount" class="vcount"></div>
+  <div id="viewerLoad" class="vload"></div>
+  <div class="vimg"><img id="viewerImg" alt=""></div>
+  <div id="viewerNote" class="vnote">아이폰은 사진을 길게 눌러 "사진 앱에 저장"도 할 수 있어요</div>
+  <div class="vbar">
+    <button id="closeBtn">닫기</button>
+    <button id="delBtn">삭제</button>
+    <button id="shareBtn">공유</button>
+    <button id="saveBtn" class="primary">저장</button>
+  </div>
 </div>
 
 <script>
@@ -61,58 +94,204 @@ setTimeout(function () {
 }, 10000);
 </script>
 <script type="module">
-import { measureFace, smooth, createJudge } from "../shared/judge.js";
+import { measureFace, mapPoint } from "../shared/judge.js";
 import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
 import { grabFrame } from "../shared/photo.js";
-import { unlockSound, ding, click } from "../shared/sound.js";
+import { unlockSound, beep, click } from "../shared/sound.js";
 import { playDemo } from "../shared/demo.js";
 
 playDemo(document.getElementById("demo"), "b");
 
-// ---- TEMPORARY target (not taken from real photos yet) ----
-// Arm's-length shot of yourself: face centre in the middle, face about 26% of the frame height.
-// Wider tolerances than sample A because the phone is held blind at arm's length.
-const TARGET = { x: 0.50, y: 0.40, h: 0.26, tolX: 0.08, tolY: 0.07, tolH: 0.06, hold: 1.6 };
-const FACE_LOST_MS = 700;     // how long without a face before saying so
-const STABLE_MS = 350;        // a hint must last this long before it is spoken
-const MIN_GAP_MS = 1800;      // never start a new sentence sooner than this
-const REPEAT_MS = 3500;       // repeat the same sentence this often
-const HOLD_MS = 1200;         // after "좋아요" is said, the composition must stay right this long, then the picture is taken
+const VERSION = "B v19";
 
-// What to SAY for each hint. The person using sample B FACES the camera, so the
-// camera's left is their own right: left and right are swapped compared with sample A.
+// ---- Rules for taking a picture ----
+// TEMPORARY composition values (not taken from real photos, and not one person's values):
+const RULES = {
+  noseY: 1 / 3,        // the tip of the nose should sit on the upper grid line ...
+  tolY: 0.05,          // ... within this much up / down (part of the picture height)
+  tolX: 0.08,          // ... and this much left / right of the middle (part of the picture width)
+  sizeMin: 0.20,       // face height (forehead to chin) as a part of the picture height
+  sizeMax: 0.32,
+  pitchMin: 5,         // how much the camera looks down on the face, in degrees
+  pitchMax: 30,
+  // How the checking itself works (not composition values):
+  hold: 1.6,           // once a condition is met it stays met inside a band this much wider,
+  sizeHold: 0.03,      //   so a shaking hand does not flip it on and off
+  pitchHold: 5,
+  angleScale: 40,      // degrees are divided by this before comparing expressions and angles
+  stillMs: 300,        // compare with the face 300 ms ago ...
+  stillMax: 0.25,      // ... it must have changed less than this to count as "holding still"
+  heldMs: 1200,        // or simply: the composition has been right this long
+  minGapMs: 1500,      // while the composition stays right, shoot again this often
+  maxPhotos: 40,       // stop after this many photos (phone memory)
+};
+const NOSE_TIP = 1;    // MediaPipe face landmark index
+
+// What is SAID for each hint. The person FACES the camera, so left and right are their own.
 const SAY = {
-  camLeft:  "폰을 오른쪽으로",
-  camRight: "폰을 왼쪽으로",
-  camUp:    "폰을 위로",
-  camDown:  "폰을 아래로",
-  closer:   "폰을 더 가까이",
-  farther:  "폰을 더 멀리",
-  ok:       "좋아요, 그대로",
-  noface:   "얼굴이 안 보여요",
+  closer: "폰을 더 가까이", farther: "폰을 더 멀리",
+  down: "폰을 아래로", up: "폰을 위로",
+  right: "폰을 오른쪽으로", left: "폰을 왼쪽으로",
+  tiltMore: "폰을 더 눕혀요", tiltLess: "폰을 더 세워요",
 };
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"), stage = $("stage");
-const judge = createJudge(TARGET);
-let paused = false;      // true while the result screen is showing
-let restart = false;     // set by "다시 찍기" so the loop forgets the previous attempt
+const gallery = $("gallery"), viewer = $("viewer"), viewerImg = $("viewerImg");
+const chips = { dist: $("cDist"), nose: $("cNose"), center: $("cCenter"), angle: $("cAngle"), still: $("cStill") };
 
-// ---- Sound ----
+let photoCount = 0, lastShotAt = 0, lastShotVec = null;
+let framedOk = false, framedSince = 0, lastFramedAt = 0, lostAt = 0;
+let hintKey = "", hintSince = 0, okSpoken = false, fullSpoken = false, noFaceSince = 0;
+let frameCount = 0, camInfo = "";
+const hold = { nose: false, center: false, dist: false, angle: false };
+const recent = [];                    // face states of the last few hundred ms (for "holding still")
+const prevOk = {}, okBeepAt = {};     // per-condition memory for the progress beeps
+const photos = [];                    // all photos, newest first (same order as the strip)
+let viewing = null;                   // the photo open in the viewer
+
+// ---- Voice ----
 let lastSaid = "", lastSaidAt = -1e9;
-function say(text, now, extraQuietMs = 0) {
-  if (!("speechSynthesis" in window)) return;
+function say(text, now, force = false) {
+  if (!("speechSynthesis" in window)) return false;
+  if (!force) {
+    if (now - lastSaidAt < 1800) return false;                       // do not talk over itself
+    if (text === lastSaid && now - lastSaidAt < 6000) return false;  // repeat the same hint slowly
+  }
   lastSaid = text;
-  lastSaidAt = now + extraQuietMs;
+  lastSaidAt = now;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "ko-KR";
-  u.rate = 1.05;
+  u.rate = 1.1;
   speechSynthesis.speak(u);
+  return true;
+}
+
+// ---- Lenses and zoom (like the camera app: .5 / 1x / 2 / 3) ----
+// .5 = ultra-wide lens. 1x = main lens. 2 and 3 = main lens zoomed in
+// (the phone's own zoom when the browser offers it, otherwise a centre crop).
+const lenses = { ultra: null, main: null };
+let activeDevice = null, zoomLevel = 1, zoomBusy = false, levels = [];
+let dzoom = 1;   // digital zoom shown on screen (1 = none)
+// Camera names differ by phone and language, e.g. iPhone (Korean): "후면 울트라 와이드 카메라",
+// "후면 카메라", "후면 트리플 카메라", "망원"; Samsung Chrome: "camera2 2, facing back"
+const isUltra = (l) => /ultra|울트라|초광각/i.test(l) || /camera2?\s*2,/i.test(l);
+const isMain = (l) => /camera2?\s*0,/i.test(l) ||
+  (/back|rear|후면/i.test(l) && !/ultra|tele|dual|triple|울트라|듀얼|트리플|초광각|망원|front|전면/i.test(l));
+
+async function openCamera(deviceId) {
+  const stream = await startCamera(video, deviceId);
+  const s = stream.getVideoTracks()[0].getSettings();
+  camInfo = `${s.width}x${s.height}`;
+  return s.deviceId;
+}
+function trackZoomCaps() {
+  const t = video.srcObject && video.srcObject.getVideoTracks()[0];
+  const c = t && t.getCapabilities ? t.getCapabilities() : {};
+  return c.zoom ? { t, min: c.zoom.min, max: c.zoom.max } : null;
+}
+async function setHwZoom(value) {
+  const z = trackZoomCaps();
+  if (!z) return false;
+  const v = Math.max(z.min, Math.min(z.max, value));
+  try { await z.t.applyConstraints({ advanced: [{ zoom: v }] }); } catch (e) { return false; }
+  return Math.abs(v - value) < 0.05;
+}
+async function setupLenses(activeId) {
+  activeDevice = activeId;
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  let cams = all.filter((d) => /back|rear|environment|후면/i.test(d.label) || /camera2?\s*[02],/i.test(d.label));
+  if (cams.length === 0) cams = all;
+  const u = cams.find((d) => isUltra(d.label));
+  const m = cams.find((d) => isMain(d.label) && !isUltra(d.label));
+  lenses.ultra = u ? u.deviceId : null;
+  lenses.main = m ? m.deviceId : activeId;
+  levels = [1, 2, 3];
+  if (lenses.ultra && lenses.ultra !== lenses.main) levels.unshift(0.5);
+  else {
+    const z = trackZoomCaps();   // one "logical" camera: the phone may still zoom out below 1x by itself
+    if (z && z.min < 0.95) levels.unshift(Math.round(z.min * 10) / 10);
+  }
+  buildZoomBar();
+  await setZoom(1);              // start on the main lens
+}
+function zoomLabel(v, on) {
+  const n = v < 1 ? String(v).replace(/^0/, "") : String(v);
+  return on ? n + "×" : n;
+}
+function buildZoomBar() {
+  const bar = $("zoomBar");
+  bar.innerHTML = "";
+  for (const v of levels) {
+    const b = document.createElement("button");
+    b.dataset.z = v;
+    b.addEventListener("click", () => setZoom(v));
+    bar.appendChild(b);
+  }
+  bar.classList.toggle("show", levels.length > 1);
+  paintZoomBar();
+}
+function paintZoomBar() {
+  for (const b of $("zoomBar").children) {
+    const v = Number(b.dataset.z), on = v === zoomLevel;
+    b.classList.toggle("on", on);
+    b.textContent = zoomLabel(v, on);
+  }
+}
+async function setZoom(v) {
+  if (zoomBusy) return;
+  zoomBusy = true;
+  try {
+    const useUltra = v < 1 && lenses.ultra && lenses.ultra !== lenses.main;
+    const dev = useUltra ? lenses.ultra : lenses.main;
+    if (dev && dev !== activeDevice) activeDevice = await openCamera(dev);
+    const want = useUltra ? 1 : v;          // zoom still needed on the chosen lens
+    const hw = await setHwZoom(want);       // the phone's own zoom, if the browser offers it
+    dzoom = !hw && want > 1 ? want : 1;     // otherwise a centre crop
+    video.style.transform = dzoom > 1 ? `scale(${dzoom})` : "";
+    zoomLevel = v;
+    paintZoomBar();
+    recent.length = 0;
+  } catch (err) {
+    console.log("zoom failed", err);
+  } finally {
+    zoomBusy = false;
+  }
+}
+
+// ---- Head pose: 4x4 matrix (column-major) -> yaw / pitch / roll in degrees ----
+function matrixToAngles(m) {
+  const r = (row, col) => m[col * 4 + row];
+  const toDeg = (rad) => rad * 180 / Math.PI;
+  return {
+    pitch: toDeg(Math.atan2(r(2, 1), r(2, 2))),                    // camera above (+) / below (-) the face
+    yaw: toDeg(Math.asin(Math.max(-1, Math.min(1, -r(2, 0))))),    // left / right
+    roll: toDeg(Math.atan2(r(1, 0), r(0, 0))),                     // head tilt
+  };
+}
+// Face state as one list of numbers: 52 expression scores + 3 head angles.
+function featureVec(bs, yaw, pitch, roll) {
+  const v = bs.map((c) => c.score);
+  v.push(yaw / RULES.angleScale, pitch / RULES.angleScale, roll / RULES.angleScale);
+  return v;
+}
+function dist(a, b) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; sum += d * d; }
+  return Math.sqrt(sum);
+}
+
+function setStatus(text, ok = false) {
+  const t = $("hint").querySelector(".txt");
+  if (t.textContent !== text) t.textContent = text;
+  $("hint").classList.toggle("ok", ok);
+  stage.classList.toggle("ok", ok);
 }
 
 // Start downloading the face finder right away so it is ready by the time the camera opens.
-const landmarkerReady = createLandmarker();
+// Expression scores are needed to tell whether the face is holding still.
+const landmarkerReady = createLandmarker("VIDEO", { outputFaceBlendshapes: true });
 landmarkerReady.catch(() => {});   // the real handling happens when the button is pressed
 
 // The program has loaded: let the tester press the button.
@@ -122,19 +301,23 @@ $("go").disabled = false;
 $("go").textContent = "시작";
 
 $("go").addEventListener("click", async () => {
-  // Phones only allow sound that starts from a tap, so the first sound is made right here.
+  // Phones only allow sound that starts from a tap, so the first sounds are made right here.
   unlockSound();
-  say("소리 안내를 시작합니다. 폰을 뒤집어 들어 주세요.", performance.now(), 2500);
+  say("소리 안내를 시작합니다. 폰을 뒤집어 들어 주세요.", performance.now(), true);
+  lastSaidAt += 2500;        // let this sentence finish before the first hint
 
   $("go").disabled = true;
-  $("go").textContent = "준비 중…";
+  $("go").textContent = "카메라 켜는 중…";
   $("err").hidden = true;
   try {
-    await startCamera(video);
+    const activeId = await openCamera(null);
+    await setupLenses(activeId);
+    $("go").textContent = "준비 중… 처음엔 10초쯤 걸려요";
+    const landmarker = await landmarkerReady;
     $("start").hidden = true;
     $("app").hidden = false;
-    const landmarker = await landmarkerReady;
     keepAwake();
+    beep(660, 100);
     run(landmarker);
   } catch (e) {
     if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -147,72 +330,265 @@ $("go").addEventListener("click", async () => {
   }
 });
 
-// ---- Taking a picture: automatic, because the person cannot see or reach the screen ----
-function shoot(now) {
-  const pic = grabFrame(video, stage.clientWidth, stage.clientHeight);
-  paused = true;
-  click();
-  say("찍었어요. 폰을 돌려 사진을 확인하세요.", now);
-  $("pic").replaceChildren(pic);
-  $("app").hidden = true;
-  $("result").hidden = false;
-}
-$("again").addEventListener("click", () => {
-  $("pic").replaceChildren();     // throw the picture away
-  $("result").hidden = true;
-  $("app").hidden = false;
-  say("다시 안내합니다. 폰을 뒤집어 들어 주세요.", performance.now(), 2000);
-  restart = true;
-  paused = false;
-});
-
 function run(landmarker) {
-  let lastTime = -1, m = null, lastSeen = performance.now();
-  let pending = null, pendingSince = 0, spokenHint = null, okSince = 0;
+  let lastTime = -1;
   function frame() {
     requestAnimationFrame(frame);
-    if (paused || video.readyState < 2 || video.currentTime === lastTime) return;
+    try { step(); } catch (err) { setStatus("오류: " + err.message); }
+  }
+  function step() {
+    if (!viewer.hidden) return;                 // looking at photos: no guidance, no shooting
+    if (video.readyState < 2) return;           // camera is switching, no picture yet
+    if (video.currentTime === lastTime) return;
     lastTime = video.currentTime;
+    frameCount++;
+
     const now = performance.now();
-    if (restart) {
-      restart = false;
-      m = null; lastSeen = now; pending = null; spokenHint = null; okSince = 0;
-    }
     const res = landmarker.detectForVideo(video, now);
     const face = res.faceLandmarks && res.faceLandmarks[0];
+    let okNose = false, okCenter = false, okDist = false, okAngle = false, still = false, framed = false;
+    let settled = false, hint = null;
+    let numbers = "face: no";
+
     if (face) {
-      m = smooth(m, measureFace(face, video.videoWidth, video.videoHeight, stage.clientWidth, stage.clientHeight));
-      lastSeen = now;
-    } else if (now - lastSeen > FACE_LOST_MS) {
-      m = null;
+      noFaceSince = 0;
+      const { yaw, pitch, roll } = matrixToAngles(res.facialTransformationMatrixes[0].data);
+      const bs = res.faceBlendshapes[0].categories;
+      const cw = stage.clientWidth, ch = stage.clientHeight, vw = video.videoWidth, vh = video.videoHeight;
+      // Where things are on the picture the person will get (digital zoom included)
+      const n = mapPoint(face[NOSE_TIP], vw, vh, cw, ch);
+      const nose = { x: (n[0] - 0.5) * dzoom + 0.5, y: (n[1] - 0.5) * dzoom + 0.5 };
+      const size = measureFace(face, vw, vh, cw, ch).h * dzoom;
+
+      const dy = nose.y - RULES.noseY;   // + means the nose is below the line
+      const dx = nose.x - 0.5;           // + means the nose is right of the middle
+      okNose = Math.abs(dy) <= RULES.tolY * (hold.nose ? RULES.hold : 1);
+      okCenter = Math.abs(dx) <= RULES.tolX * (hold.center ? RULES.hold : 1);
+      const sm = hold.dist ? RULES.sizeHold : 0, pm = hold.angle ? RULES.pitchHold : 0;
+      okDist = size >= RULES.sizeMin - sm && size <= RULES.sizeMax + sm;
+      okAngle = pitch >= RULES.pitchMin - pm && pitch <= RULES.pitchMax + pm;
+      hold.nose = okNose; hold.center = okCenter; hold.dist = okDist; hold.angle = okAngle;
+
+      // One spoken hint at a time, most important first
+      if (!okDist) hint = size < RULES.sizeMin ? "closer" : "farther";
+      else if (!okNose) hint = dy > 0 ? "down" : "up";
+      else if (!okCenter) hint = dx < 0 ? "right" : "left";
+      else if (!okAngle) hint = pitch < RULES.pitchMin ? "tiltMore" : "tiltLess";
+      framed = !hint;
+
+      // Is the face holding still? Compare with the state from about 300 ms ago
+      const vec = featureVec(bs, yaw, pitch, roll);
+      while (recent.length && now - recent[0].t > RULES.stillMs + 200) recent.shift();
+      const old = recent.length && now - recent[0].t >= RULES.stillMs ? recent[0] : null;
+      const move = old ? dist(vec, old.vec) : Infinity;
+      still = move < RULES.stillMax;
+      recent.push({ t: now, vec });
+
+      // Coming back into the composition after more than a second away always earns a new photo
+      if (framed) {
+        if (!framedSince) {
+          if (now - lastFramedAt > 1000) lastShotVec = null;
+          framedSince = now;
+        }
+        lastFramedAt = now;
+      } else {
+        framedSince = 0;
+      }
+      // "Still" by measurement, or simply held in the composition long enough
+      settled = still || (framed && now - framedSince > RULES.heldMs);
+
+      const change = lastShotVec ? dist(vec, lastShotVec) : Infinity;
+      const full = photoCount >= RULES.maxPhotos;
+      // Shoot whenever the composition is right and held; keep shooting while it stays right
+      if (framed && settled && !full && now - lastShotAt >= RULES.minGapMs) {
+        lastShotAt = now;
+        lastShotVec = vec;
+        takePhoto();
+        $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
+        click();                                // shutter sound: two quick clicks
+      }
+
+      numbers = `nose x ${(nose.x * 100).toFixed(0)}% y ${(nose.y * 100).toFixed(0)}%<br>` +
+                `size  ${(size * 100).toFixed(0)}%<br>` +
+                `yaw ${yaw.toFixed(0)}° pitch ${pitch.toFixed(0)}° roll ${roll.toFixed(0)}°<br>` +
+                `move  ${isFinite(move) ? move.toFixed(2) : "-"}<br>` +
+                `change ${isFinite(change) ? change.toFixed(2) : "-"}`;
+    } else {
+      recent.length = 0;
+      framedSince = 0;
+      hold.nose = hold.center = hold.dist = hold.angle = false;
+      if (!noFaceSince) noFaceSince = now;
     }
-    const r = judge(m);
 
-    // On-screen copy of what is being said (for someone watching over the shoulder).
-    $("hint").querySelector(".txt").textContent = SAY[r.hint];
-    $("hint").classList.toggle("ok", r.hint === "ok");
-    stage.classList.toggle("ok", r.hint === "ok");
-    $("cX").classList.toggle("ok", r.okX);
-    $("cY").classList.toggle("ok", r.okY);
-    $("cH").classList.toggle("ok", r.okH);
+    // Sounds: one short beep each time a single condition becomes right (higher the more are met),
+    // a long high beep when all are right, a low beep when the full composition is lost
+    const oks = { dist: okDist, nose: okNose, center: okCenter, angle: okAngle };
+    const metCount = Object.values(oks).filter(Boolean).length;
+    let newlyMet = false;
+    for (const k in oks) {
+      if (oks[k] && !prevOk[k] && now - (okBeepAt[k] || -1e9) > 3000) { newlyMet = true; okBeepAt[k] = now; }
+      prevOk[k] = oks[k];
+    }
+    if (framed) {
+      if (!framedOk) { beep(1050, 260); framedOk = true; okSpoken = false; }   // announced once
+      lostAt = 0;
+    } else if (framedOk) {
+      if (!lostAt) lostAt = now;                       // only announce "lost" if it stays lost for a moment
+      else if (now - lostAt > 800) { beep(330); framedOk = false; lostAt = 0; }
+    } else if (newlyMet) {
+      beep(440 + metCount * 110, 80);
+    }
 
-    // "좋아요" has been said and the composition stayed right since then -> take the picture.
-    // (Counting from the spoken "좋아요" guarantees the person hears it before the shutter.)
-    if (!r.all) okSince = 0;
-    if (okSince && now - okSince >= HOLD_MS && face) { shoot(now); return; }   // only on a frame where the face is really seen
+    chips.dist.classList.toggle("ok", okDist);
+    chips.nose.classList.toggle("ok", okNose);
+    chips.center.classList.toggle("ok", okCenter);
+    chips.angle.classList.toggle("ok", okAngle);
+    chips.still.classList.toggle("ok", still);
 
-    // Speak only a hint that has lasted a moment, and never talk over the last sentence.
-    if (r.hint !== pending) { pending = r.hint; pendingSince = now; }
-    if (now - pendingSince < STABLE_MS) return;
-    if (now - lastSaidAt < MIN_GAP_MS) return;
-    if (pending === spokenHint && now - lastSaidAt < REPEAT_MS) return;
-    if (pending === "ok" && spokenHint !== "ok") ding();
-    if (pending === "ok" && !okSince) okSince = now;
-    spokenHint = pending;
-    say(SAY[pending], now);
+    if (!face) {
+      setStatus("얼굴을 찾는 중");
+      if (now - noFaceSince > 2500) say("얼굴이 안 보여요", now);
+    } else if (hint) {
+      setStatus(SAY[hint]);
+      // Speak only when the same hint has been needed for a moment
+      if (hint !== hintKey) { hintKey = hint; hintSince = now; }
+      if (now - hintSince > 900) say(SAY[hint], now);
+    } else if (photoCount >= RULES.maxPhotos) {
+      setStatus(`${RULES.maxPhotos}장 다 찍었어요`, true);
+      if (!fullSpoken) fullSpoken = say(`${RULES.maxPhotos}장을 다 찍었어요. 폰을 돌려 사진을 확인하세요.`, now, true);
+    } else {
+      setStatus(settled ? "좋아요, 찍는 중" : "좋아요, 그대로", true);
+      if (!okSpoken) okSpoken = say("좋아요, 그대로", now);
+    }
+    if (!hint) hintKey = "";
+
+    if (!$("numbers").hidden) $("numbers").innerHTML = `${numbers}<br>${camInfo}<br>zoom ${zoomLevel}<br>frame ${frameCount}<br>${VERSION}`;
   }
   frame();
 }
+
+// ---- Copy what is on screen into a JPEG (stays on this phone) ----
+function takePhoto() {
+  // 1) Grab the picture right now
+  const c = grabFrame(video, stage.clientWidth, stage.clientHeight, dzoom);
+  // 2) Show a small thumbnail immediately (fast)
+  const t = document.createElement("canvas");
+  t.width = 160;
+  t.height = Math.round(160 * c.height / c.width);
+  t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+  const photo = { blob: null, name: `photo_${Date.now()}.jpg`, url: t.toDataURL("image/jpeg", 0.7) };
+  const img = document.createElement("img");
+  img.src = photo.url;
+  img.alt = photo.name;
+  img.classList.add("loading");   // dimmed until the full-quality file is ready
+  photo.img = img;
+  img.addEventListener("click", () => openViewer(photo));
+  const empty = $("emptyHint");
+  if (empty) empty.remove();
+  gallery.prepend(img);
+  photos.unshift(photo);
+  photoCount++;
+  $("photoCount").textContent = photoCount;
+  // 3) Make the full-size JPEG in the background (slower)
+  c.toBlob((blob) => {
+    if (!blob) return;
+    photo.blob = blob;
+    photo.url = URL.createObjectURL(blob);
+    img.classList.remove("loading");
+    if (viewing === photo) { viewerImg.src = photo.url; $("viewerLoad").textContent = ""; }
+  }, "image/jpeg", 0.95);
+}
+
+// ---- Photo viewer: swipe left / right between photos, save, share, delete ----
+function showPhoto(i) {
+  if (!photos.length) { closeViewer(); return; }
+  i = Math.max(0, Math.min(photos.length - 1, i));
+  viewing = photos[i];
+  viewerImg.src = viewing.url;
+  $("viewerCount").textContent = `${i + 1} / ${photos.length}`;
+  $("viewerLoad").textContent = viewing.blob ? "" : "고화질로 바꾸는 중… 잠깐만요";
+}
+function openViewer(photo) {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  showPhoto(photos.indexOf(photo));
+  viewer.hidden = false;
+}
+function closeViewer() {
+  viewer.hidden = true;
+  viewing = null;
+  // Start the guidance afresh when the person goes back to shooting
+  framedOk = false; framedSince = 0; hintKey = ""; noFaceSince = 0; recent.length = 0;
+}
+function swipeTo(dir) {   // dir: +1 = next (older), -1 = previous (newer)
+  const i = photos.indexOf(viewing) + dir;
+  if (i < 0 || i >= photos.length) {   // at the end: small bounce
+    viewerImg.style.transform = `translateX(${-dir * 24}px)`;
+    setTimeout(() => { viewerImg.style.transform = ""; }, 180);
+    return;
+  }
+  viewerImg.style.transform = `translateX(${-dir * 60}px)`;
+  viewerImg.style.opacity = "0";
+  setTimeout(() => {
+    showPhoto(i);
+    viewerImg.style.transition = "none";
+    viewerImg.style.transform = `translateX(${dir * 60}px)`;
+    void viewerImg.offsetWidth;
+    viewerImg.style.transition = "";
+    viewerImg.style.transform = "";
+    viewerImg.style.opacity = "";
+  }, 150);
+}
+let touchX = 0, touchY = 0, touching = false;
+viewerImg.addEventListener("touchstart", (e) => {
+  touching = true;
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+  viewerImg.style.transition = "none";
+}, { passive: true });
+viewerImg.addEventListener("touchmove", (e) => {
+  if (!touching) return;
+  viewerImg.style.transform = `translateX(${e.touches[0].clientX - touchX}px)`;   // the picture follows the finger
+}, { passive: true });
+viewerImg.addEventListener("touchend", (e) => {
+  if (!touching) return;
+  touching = false;
+  viewerImg.style.transition = "";
+  const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) swipeTo(dx < 0 ? 1 : -1);
+  else viewerImg.style.transform = "";
+});
+$("closeBtn").addEventListener("click", closeViewer);
+$("delBtn").addEventListener("click", () => {
+  if (!viewing) return;
+  const i = photos.indexOf(viewing);
+  photos.splice(i, 1);
+  viewing.img.remove();
+  if (viewing.blob) URL.revokeObjectURL(viewing.url);
+  photoCount--;
+  $("photoCount").textContent = photoCount;
+  fullSpoken = false;
+  showPhoto(Math.min(i, photos.length - 1));   // stay in the viewer on the neighbour
+});
+$("saveBtn").addEventListener("click", () => {
+  if (!viewing || !viewing.blob) return;       // full-size file not ready yet
+  const a = document.createElement("a");
+  a.href = viewing.url;
+  a.download = viewing.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
+$("shareBtn").addEventListener("click", async () => {
+  if (!viewing || !viewing.blob) return;
+  const file = new File([viewing.blob], viewing.name, { type: "image/jpeg" });
+  if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
+    $("viewerNote").textContent = "이 브라우저는 공유를 지원하지 않아요. 저장을 눌러 주세요.";
+    return;
+  }
+  try { await navigator.share({ files: [file] }); } catch (e) { /* the person cancelled */ }
+});
+
+$("numBtn").addEventListener("click", () => { $("numbers").hidden = !$("numbers").hidden; });
 </script>
 </body>
 </html>

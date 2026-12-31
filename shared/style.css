@@ -72,3 +72,35 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
 .tab { padding: 6px 14px; border-radius: 99px; border: 1px solid #555; background: none; color: #bbb; font-size: 13.5px; font-family: inherit; }
 .tab.on { background: #ffd84d; border-color: #ffd84d; color: #111; font-weight: 700; }
+
+/* ---- Sample B: grid, numbers, zoom bar, photo strip, viewer ---- */
+.bbar { display: flex; gap: 8px; width: 100%; align-items: stretch; margin-bottom: 8px; }
+.bbar #hint { flex: 1; margin-bottom: 0; min-height: 52px; font-size: 23px; }
+.ibtn { width: 44px; border-radius: 14px; border: 1px solid #555; background: #222; color: #ddd; font-size: 18px; font-family: inherit; }
+.grid { position: absolute; inset: 0; pointer-events: none; }
+.grid i { position: absolute; background: rgba(255, 255, 255, .45); }
+.grid .v { top: 0; bottom: 0; width: 1px; }
+.grid .h { left: 0; right: 0; height: 1px; }
+.grid .target { left: 50%; top: 33.333%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: none; border: 3px solid #ffd84d; }
+.numbers { position: absolute; left: 8px; top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, .62); color: #fff; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; }
+.zoombar { display: none; gap: 4px; margin-top: 8px; padding: 4px; border-radius: 99px; background: #222; }
+.zoombar.show { display: flex; }
+.zoombar button { min-width: 42px; height: 32px; border-radius: 99px; border: 0; background: none; color: #ddd; font-size: 14px; font-family: inherit; }
+.zoombar button.on { background: #ffd84d; color: #111; font-weight: 700; }
+.strip { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; min-height: 64px; }
+.strip .count { font-size: 13px; color: #aaa; white-space: nowrap; }
+.strip .count b { font-size: 20px; color: #fff; }
+.gallery { display: flex; gap: 6px; overflow-x: auto; flex: 1; align-items: center; -webkit-overflow-scrolling: touch; }
+.gallery img { height: 62px; border-radius: 8px; flex: 0 0 auto; }
+.gallery img.loading { opacity: .55; }
+.gallery span { font-size: 13px; color: #888; line-height: 1.4; }
+.viewer { position: fixed; inset: 0; z-index: 10; background: #000; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.viewer .vcount { text-align: center; font-size: 15px; padding: 12px 0 6px; }
+.viewer .vload { text-align: center; font-size: 12px; color: #ffd84d; min-height: 18px; }
+.viewer .vimg { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.viewer img { max-width: 100%; max-height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .18s ease-out, opacity .18s; }
+.viewer .vnote { text-align: center; font-size: 12px; color: #aaa; padding: 8px 14px; }
+.viewer .vbar { display: flex; gap: 8px; padding: 0 12px 14px; }
+.viewer .vbar button { flex: 1; height: 48px; border-radius: 14px; border: 0; background: #2a2a2a; color: #fff; font-size: 16px; font-family: inherit; }
+.viewer .vbar button.primary { background: #ffd84d; color: #111; font-weight: 700; }

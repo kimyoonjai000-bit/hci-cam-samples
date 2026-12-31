@@ -10,14 +10,16 @@ const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/w
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
 // Open the rear camera (falls back to whatever camera exists, e.g. on a laptop).
-export async function startCamera(video) {
+// deviceId: open that exact camera instead (used by sample B to switch lenses).
+export async function startCamera(video, deviceId) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw Object.assign(new Error("no getUserMedia"), { name: "NoCameraApi" });
   }
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
-    audio: false,
-  });
+  if (video.srcObject) video.srcObject.getTracks().forEach((t) => t.stop());   // close the camera that was open
+  const v = { width: { ideal: 1920 }, height: { ideal: 1440 } };              // 4:3 like the camera app
+  if (deviceId) v.deviceId = { exact: deviceId };
+  else v.facingMode = { ideal: "environment" };
+  const stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false });
   video.srcObject = stream;
   await video.play();
   return stream;
@@ -25,13 +27,15 @@ export async function startCamera(video) {
 
 // CPU only: on some phones the GPU mode returns frozen values.
 // runningMode: "VIDEO" for the live camera, "IMAGE" for measuring a still picture.
-export async function createLandmarker(runningMode = "VIDEO") {
+// extra: more options, e.g. { outputFaceBlendshapes: true } for the expression scores.
+export async function createLandmarker(runningMode = "VIDEO", extra = {}) {
   const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
   return FaceLandmarker.createFromOptions(fileset, {
     baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
     runningMode,
     numFaces: 1,
     outputFacialTransformationMatrixes: true,   // head pose, used to judge the shooting angle
+    ...extra,
   });
 }
 
