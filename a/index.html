@@ -11,7 +11,7 @@
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 A · v12</span>
+  <span class="tag">샘플 A · v13</span>
   <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
@@ -49,7 +49,7 @@
       <button id="addPhoto" class="pick add"><span class="plus">＋</span><span>내 사진</span></button>
     </div>
     <input id="photoFile" type="file" accept="image/*" hidden>
-    <div id="dbg" class="small" style="text-align:center;font-size:11px;margin-top:2px"></div>
+    <div id="noticeLine" class="small" style="text-align:center;font-size:11px;margin-top:2px"></div>
   </div>
 </div>
 
@@ -173,16 +173,16 @@ $("photoFile").addEventListener("change", async () => {
   const file = $("photoFile").files[0];
   $("photoFile").value = "";
   if (!file) return;
-  $("dbg").textContent = "사진 분석 중…";
+  $("noticeLine").textContent = "사진 분석 중…";
   try {
     const got = await frameFromPhoto(file);
-    if (!got) { $("dbg").textContent = "이 사진에서 얼굴을 찾지 못했어요. 얼굴이 잘 보이는 사진으로 해 주세요."; return; }
+    if (!got) { $("noticeLine").textContent = "이 사진에서 얼굴을 찾지 못했어요. 얼굴이 잘 보이는 사진으로 해 주세요."; return; }
     myCount++;
     choose(addItem("내 사진 " + myCount, got.url, got.frame, true));
     $("picks").scrollTo({ left: 0, behavior: "smooth" });
-    $("dbg").textContent = "";
+    $("noticeLine").textContent = "";
   } catch (e) {
-    $("dbg").textContent = "사진을 분석하지 못했어요. 다시 시도해 주세요.";
+    $("noticeLine").textContent = "사진을 분석하지 못했어요. 다시 시도해 주세요.";
   }
 });
 
@@ -205,9 +205,9 @@ $("go").addEventListener("click", async () => {
     await startCamera(video);
     $("start").hidden = true;
     $("app").hidden = false;
-    $("dbg").textContent = "얼굴 인식 준비 중…";
+    $("noticeLine").textContent = "얼굴 인식 준비 중…";
     const landmarker = await landmarkerReady;
-    $("dbg").textContent = "";
+    $("noticeLine").textContent = "";
     keepAwake();
     run(landmarker);
   } catch (e) {
