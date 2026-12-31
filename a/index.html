@@ -7,20 +7,20 @@
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/inapp.js"></script>
 </head>
-<body style="--reserve: 255px">
+<body style="--reserve: 295px">
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 A · v15</span>
+  <span class="tag">샘플 A · v18</span>
   <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
   <p class="demo-cap">▲ 사용 예시 (그림으로 본 흐름)</p>
   <ol>
     <li><b>카메라 켜기</b>를 누르고, 카메라 사용을 <b>허용</b>해요.</li>
-    <li>화면 아래 <b>구도 예시 사진</b> 중 하나를 눌러요. 그 사진의 구도가 화면에 <b>얼굴 틀</b>로 나타나요.</li>
-    <li>따라 찍고 싶은 사진이 따로 있으면 <b>＋ 내 사진</b>을 눌러 골라요. 그 사진 속 얼굴의 위치·크기·각도가 틀이 돼요. (사진은 폰 밖으로 나가지 않아요.)</li>
-    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. 틀은 예시 사진 속 얼굴을 그대로 따라 그린 선이에요. <b>전신 구도</b>는 몸의 윤곽이 틀로 나오니, 머리부터 발끝까지 윤곽에 맞춰요.</li>
+    <li>화면 아래에서 <b>상반신 / 전신</b>을 고르고, <b>구도 예시 사진</b> 중 하나를 눌러요. 그 사진의 구도가 화면에 <b>얼굴 틀</b>로 나타나요.</li>
+    <li>따라 찍고 싶은 사진이 따로 있으면 <b>＋ 내 사진</b>을 눌러 골라요. 그 사진 속 얼굴과 몸의 위치·크기·각도가 틀이 돼요. <b>고른 사진은 이 폰에서만 보이고 다른 사람은 볼 수 없어요.</b></li>
+    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. 틀은 예시 사진 속 얼굴을 그대로 따라 그린 선이에요. <b>전신 구도</b>는 몸의 윤곽과 얼굴이 함께 틀로 나오니, 머리부터 발끝까지 윤곽에 맞춰요. 상반신 구도는 <b>어깨선</b>도 함께 맞춰요.</li>
     <li>겹치면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 초록색 테두리가 한 바퀴 차면서 자동으로 찍혀요.</li>
   </ol>
   <div class="note"><b>찍어 줄 사람이 옆에 없다면</b><br>① 거울 앞에 서서 거울 속 내 얼굴을 비추거나<br>② 다른 화면(노트북, TV)에 띄운 인물 사진을 비춰도 똑같이 동작해요.</div>
@@ -42,9 +42,14 @@
     <span id="cY" class="chip">높이</span>
     <span id="cH" class="chip">거리</span>
     <span id="cP" class="chip">각도</span>
+    <span id="cS" class="chip" hidden>어깨</span>
   </div>
   <div class="picker">
-    <div class="picker-title">구도 고르기 · 원하는 사진은 ＋로 추가 · 옆으로 밀면 더 있어요</div>
+    <div id="tabs" class="tabs">
+      <button class="tab" data-cat="upper">상반신</button>
+      <button class="tab" data-cat="full">전신</button>
+      <button class="tab" data-cat="mine">내 사진</button>
+    </div>
     <div id="picks" class="picker-row">
       <button id="addPhoto" class="pick add"><span class="plus">＋</span><span>내 사진</span></button>
     </div>
@@ -78,8 +83,9 @@ import { unlockSound, ding, click } from "../shared/sound.js";
 import { playDemo } from "../shared/demo.js";
 import { drawFeatureFrame, headFromFace } from "../shared/facedraw.js";
 import { CONTOURS, KEY, FRAMES, AXES } from "./examples/frames.js";
-import { createBodyFinder, createBodyJudge, bodyFrameFrom, JOINTS, BONES } from "../shared/body.js";
+import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js";
 import { BODY_FRAMES } from "./examples/bodyframes.js";
+import { UPPER } from "./examples/upperframes.js";
 
 playDemo(document.getElementById("demo"), "a");
 
@@ -113,22 +119,23 @@ const TOL = { tolX: 0.035, tolY: 0.03, tolSize: 0.10, tolAngle: 6, hold: 1.25 };
 // The same for full-body frames. tolShape: how differently the joints may sit once position and
 // size are taken out (standing vs sitting or level vs from above differ by 0.15 or more).
 const BODY_TOL = { tolX: 0.04, tolY: 0.035, tolSize: 0.08, tolShape: 0.07, hold: 1.25 };
+const SHOULDER_TOL = 0.06;    // how far each shoulder may be from the photo's shoulder, in picture heights
 const FACE_LOST_MS = 500;     // how long without a face before giving up on it
 const HOLD_MS = 1200;         // the face must stay on the frame this long, then the picture is taken
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("overlay"), stage = $("stage"), ctx = canvas.getContext("2d");
-let frameData = null, judge = null;
+let frameData = null, judge = null, judgeShoulders = null;
 let paused = false;      // true while the result screen is showing
 let live = false;        // true once the camera is running
 let bodyFinder = null, bodyLoading = null;
-// The body finder is a second download (about 6 MB), so it is fetched only when a full-body
-// frame is chosen.
+// The body finder is a second download (about 6 MB). It starts once the camera is running.
+// Until it is there, face frames work without the shoulder check.
 function loadBodyFinder() {
   if (bodyFinder || bodyLoading) return;
   $("noticeLine").textContent = "몸 인식 준비 중… (처음 한 번만)";
   bodyLoading = createBodyFinder("VIDEO").then((f) => { bodyFinder = f; $("noticeLine").textContent = ""; })
-    .catch(() => { $("noticeLine").textContent = "몸 인식을 준비하지 못했어요. 전신 구도를 다시 눌러 주세요."; })
+    .catch(() => { $("noticeLine").textContent = "몸 인식을 준비하지 못했어요. 구도를 다시 누르면 한 번 더 시도해요."; })
     .finally(() => { bodyLoading = null; });
 }
 let measuring = false;   // true while a new photo is being measured: never shoot with the old frame then
@@ -138,8 +145,8 @@ let okSince = 0;         // when the face landed on the frame (0 = it is not on 
 // Every entry is { name, img, frame, button }. The nine examples come first; photos the
 // user adds with "내 사진" are put in front of them.
 const items = [];
-function addItem(name, img, frame, atFront) {
-  const item = { name, img, frame };
+function addItem(name, img, frame, atFront, cat) {
+  const item = { name, img, frame, cat };
   const b = document.createElement("button");
   b.className = "pick";
   const pic = document.createElement("img");
@@ -154,21 +161,36 @@ function addItem(name, img, frame, atFront) {
   else { $("picks").append(b); items.push(item); }
   return item;
 }
+// ---- Categories: only the photos of the chosen kind are shown ----
+//   upper = face / upper body,  full = whole body,  mine = photos the user added
+function showCat(cat) {
+  items.forEach((it) => { it.button.hidden = it.cat !== cat; });
+  document.querySelectorAll("#tabs .tab").forEach((t) => {
+    const n = items.filter((it) => it.cat === t.dataset.cat).length;
+    t.classList.toggle("on", t.dataset.cat === cat);
+    t.textContent = { upper: "상반신", full: "전신", mine: "내 사진" }[t.dataset.cat] + " " + n;
+  });
+  $("picks").scrollTo({ left: 0 });
+}
+document.querySelectorAll("#tabs .tab").forEach((t) => t.addEventListener("click", () => showCat(t.dataset.cat)));
 function choose(item) {
   frameData = item.frame;
   judge = frameData.body ? createBodyJudge(frameData.joints, BODY_TOL)
                          : createPoseJudge(KEY.map((k) => frameData.pts[k]), frameData.axes, TOL);
+  judgeShoulders = frameData.upper ? createShoulderJudge(frameData.upper.shoulders, SHOULDER_TOL, TOL.hold) : null;
   $("cP").textContent = frameData.body ? "자세" : "각도";
-  if (frameData.body && live) loadBodyFinder();
+  $("cS").hidden = !frameData.upper;
+  if (live) loadBodyFinder();
   okSince = 0;
   items.forEach((it) => it.button.classList.toggle("on", it === item));
 }
 let faceNo = 0;            // face frames are stored in the order of examples/1.jpg ... 9.jpg
 PRESETS.forEach((p) => {
-  const frame = p.body !== undefined ? { body: true, ...BODY_FRAMES[p.body] } : { ...FRAMES[faceNo], axes: AXES[faceNo++] };
-  addItem(p.name, p.img, frame, false);
+  const frame = p.body !== undefined ? { body: true, ...BODY_FRAMES[p.body] } : { ...FRAMES[faceNo], upper: UPPER[faceNo], axes: AXES[faceNo++] };
+  addItem(p.name, p.img, frame, false, p.body !== undefined ? "full" : "upper");
 });
 choose(items[0]);
+showCat("upper");
 
 // ---- "내 사진": take the composition from any photo the user likes ----
 // The photo is read and measured inside this phone only. It is never uploaded.
@@ -186,11 +208,19 @@ async function frameFromPhoto(file) {
   c.height = Math.round(pic.naturalHeight * k);
   c.getContext("2d").drawImage(pic, 0, 0, c.width, c.height);
   // Whole body in the photo? Then its silhouette becomes the frame.
+  let upper = null;        // face photo that also shows the shoulders
   try {
     const bf = await createBodyFinder("IMAGE");
     let frame;
-    try { frame = bodyFrameFrom(bf.detect(c), c.width, c.height); } finally { bf.close(); }
-    if (frame) return { url, frame: { body: true, ...frame } };
+    try {
+      const found = bf.detect(c);
+      frame = bodyFrameFrom(found, c.width, c.height);
+      if (!frame) upper = upperFrameFrom(found, c.width, c.height);
+    } finally { bf.close(); }
+    if (frame) {
+      try { frame.face = await faceInBody(c, frame); } catch (e) { frame.face = null; }
+      return { url, frame: { body: true, ...frame } };
+    }
   } catch (e) { /* body finder not available: go on with the face */ }
   // Otherwise the face is used. A second face finder in still-picture mode, used once and then closed.
   const finder = await createLandmarker("IMAGE");
@@ -202,7 +232,30 @@ async function frameFromPhoto(file) {
   // the same way its thumbnail is shown.
   const pts = {};
   for (const i of NEEDED) pts[i] = mapPoint(face[i], c.width, c.height, 3, 4);
-  return { url, frame: { pts, axes: headAxes(res.facialTransformationMatrixes[0].data) } };
+  return { url, frame: { pts, upper, axes: headAxes(res.facialTransformationMatrixes[0].data) } };
+}
+// The face in a full-body photo is too small to find directly, so the part around the head is
+// enlarged first and the result is put back in place.
+async function faceInBody(c, frame) {
+  const back = mapBack(c.width, c.height);
+  const [nx, ny] = back(frame.joints[0]), [ax] = back(frame.joints[1]), [bx] = back(frame.joints[2]);
+  const r = Math.max(60, Math.abs(ax - bx) * 0.9);
+  const x0 = Math.max(0, nx - r), y0 = Math.max(0, ny - r), x1 = Math.min(c.width, nx + r), y1 = Math.min(c.height, ny + r);
+  const z = document.createElement("canvas");
+  z.width = z.height = 512;
+  z.getContext("2d").drawImage(c, x0, y0, x1 - x0, y1 - y0, 0, 0, 512, 512);
+  const finder = await createLandmarker("IMAGE");
+  let found;
+  try { found = finder.detect(z).faceLandmarks[0]; } finally { if (finder.close) finder.close(); }
+  if (!found) return null;
+  const pts = {};
+  for (const i of NEEDED) pts[i] = mapPoint({ x: (x0 + found[i].x * (x1 - x0)) / c.width, y: (y0 + found[i].y * (y1 - y0)) / c.height }, c.width, c.height, 3, 4);
+  return pts;
+}
+// 0..1 of the 3:4 picture -> pixels of the photo (the opposite of mapPoint's centre crop).
+function mapBack(w, h) {
+  const s = Math.max(3 / w, 4 / h), dx = (3 - w * s) / 2, dy = (4 - h * s) / 2;
+  return ([x, y]) => [(x * 3 - dx) / s, (y * 4 - dy) / s];
 }
 $("addPhoto").addEventListener("click", () => $("photoFile").click());
 $("photoFile").addEventListener("change", async () => {
@@ -215,8 +268,8 @@ $("photoFile").addEventListener("change", async () => {
     const got = await frameFromPhoto(file);
     if (!got) { $("noticeLine").textContent = "이 사진에서 얼굴이나 전신을 찾지 못했어요. 얼굴이 크게 나오거나 발끝까지 다 나온 사진으로 해 주세요."; return; }
     myCount++;
-    choose(addItem("내 사진 " + myCount, got.url, got.frame, true));
-    $("picks").scrollTo({ left: 0, behavior: "smooth" });
+    choose(addItem("내 사진 " + myCount, got.url, got.frame, true, "mine"));
+    showCat("mine");
     if (!bodyLoading) $("noticeLine").textContent = "";
   } catch (e) {
     $("noticeLine").textContent = "사진을 분석하지 못했어요. 다시 시도해 주세요.";
@@ -250,7 +303,7 @@ $("go").addEventListener("click", async () => {
     $("noticeLine").textContent = "";
     keepAwake();
     live = true;
-    if (frameData.body) loadBodyFinder();
+    loadBodyFinder();
     run(landmarker);
   } catch (e) {
     $("app").hidden = true;
@@ -286,25 +339,31 @@ function run(landmarker) {
   let lastTime = -1, lastSeen = 0;
   let key = null;          // key points of the face seen now (smoothed), 0..1 of the visible picture
   let axes = null;         // head direction of the face seen now (smoothed)
-  let wasBody = false;
+  let wasBody = false, tick = 0;
+  let arms = null, armsSeen = 0;   // shoulders seen now (face frames)
   let outline = null;      // outline of the face seen now, for the thin yellow marker
   function frame() {
     requestAnimationFrame(frame);
     if (paused || video.readyState < 2 || video.currentTime === lastTime) return;
     lastTime = video.currentTime;
     const now = performance.now();
+    const cw = stage.clientWidth, ch = stage.clientHeight;
+    const vw = video.videoWidth, vh = video.videoHeight;
     const wantBody = !!frameData.body;
-    if (wantBody !== wasBody) { wasBody = wantBody; key = outline = axes = null; }
+    if (wantBody !== wasBody) { wasBody = wantBody; key = outline = axes = arms = null; }
     let face = null, res = null;       // face = whatever is being followed: the face, or the body
     if (!wantBody) {
       res = landmarker.detectForVideo(video, now);
       face = res.faceLandmarks && res.faceLandmarks[0];
+      if (frameData.upper && bodyFinder && tick++ % 2 === 0) {
+        const b = bodyFinder.detectForVideo(video, now).landmarks[0];
+        if (b) { arms = smoothPoints(arms, [11, 12].map((k) => mapPoint(b[k], vw, vh, cw, ch)), 0.6); armsSeen = now; }
+        else if (now - armsSeen > FACE_LOST_MS) arms = null;
+      }
     } else if (bodyFinder) {
       res = bodyFinder.detectForVideo(video, now);
       face = res.landmarks && res.landmarks[0];
     }
-    const cw = stage.clientWidth, ch = stage.clientHeight;
-    const vw = video.videoWidth, vh = video.videoHeight;
     if (face && wantBody) {
       key = smoothPoints(key, JOINTS.map((k) => mapPoint(face[k], vw, vh, cw, ch)));
       outline = smoothPoints(outline, face.map((p) => mapPoint(p, vw, vh, cw, ch)));
@@ -319,6 +378,11 @@ function run(landmarker) {
       key = outline = axes = null;
     }
     const r = judge(key, axes);
+    if (judgeShoulders) {
+      const okS = judgeShoulders(arms);
+      $("cS").classList.toggle("ok", okS);
+      if (bodyFinder && !okS) r.all = false;
+    }
     if (r.all && !measuring) { if (!okSince) { okSince = now; ding(); } } else okSince = 0;
     const hold = okSince ? Math.min(1, (now - okSince) / HOLD_MS) : 0;   // 0..1, how long it has been held
     stage.classList.toggle("ok", r.all);   // no words on the camera screen: green means it matches
@@ -326,11 +390,39 @@ function run(landmarker) {
     $("cY").classList.toggle("ok", r.okY);
     $("cH").classList.toggle("ok", r.okH);
     $("cP").classList.toggle("ok", r.okP);
-    draw(outline, r, cw, ch, hold);
+    draw(outline, r, cw, ch, hold, arms);
     if (hold >= 1 && face) shoot();     // only on a frame where the face is really seen
   }
   frame();
 }
+
+// Upper-body part of a face frame: the photo's silhouette and its shoulder line.
+function drawUpper(u, arms, r, cw, ch, color) {
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 9]);
+  const edge = ([x, y]) => x < 0.012 || x > 0.988 || y > 0.988;   // do not draw along the picture's border
+  ctx.beginPath();
+  let pen = false;
+  [...u.outline, u.outline[0]].forEach((p) => {
+    if (edge(p)) { pen = false; return; }
+    if (pen) ctx.lineTo(p[0] * cw, p[1] * ch); else ctx.moveTo(p[0] * cw, p[1] * ch);
+    pen = true;
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const bar = (q, w, dot) => {
+    ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(q[0][0] * cw, q[0][1] * ch); ctx.lineTo(q[1][0] * cw, q[1][1] * ch); ctx.stroke();
+    for (const [x, y] of q) { ctx.beginPath(); ctx.arc(x * cw, y * ch, dot, 0, Math.PI * 2); ctx.fill(); }
+  };
+  bar(u.shoulders, 4, 7);                                          // the photo's shoulders
+  if (arms) { ctx.strokeStyle = ctx.fillStyle = r.all ? "#3ddc84" : "#ffd84d"; bar(arms, 2, 4); }   // shoulders now
+}
+
+// In a full-body frame the face is small: draw its features, and leave the face outline to the silhouette.
+const FACE_LINES = Object.fromEntries(Object.entries(CONTOURS).filter(([name]) => name !== "oval"));
 
 // Full-body frame: the silhouette of the person in the example photo.
 function drawBody(now, r, cw, ch, hold, color) {
@@ -351,8 +443,9 @@ function drawBody(now, r, cw, ch, hold, color) {
   ctx.setLineDash([11, 9]);
   path(frameData.outline, true); ctx.stroke();
   ctx.setLineDash([]);
+  if (frameData.face) drawFeatureFrame(ctx, frameData.face, FACE_LINES, cw, ch, color, 2.6);   // the photo's own face
   ctx.fillStyle = color;                       // the joints that have to meet the yellow lines
-  for (const [x, y] of frameData.joints) { ctx.beginPath(); ctx.arc(x * cw, y * ch, 3.5, 0, Math.PI * 2); ctx.fill(); }
+  for (const [x, y] of frameData.joints.slice(frameData.face ? 1 : 0)) { ctx.beginPath(); ctx.arc(x * cw, y * ch, 3.5, 0, Math.PI * 2); ctx.fill(); }
   if (hold > 0) {                              // "hold still": the silhouette fills up with a solid line
     const pts = frameData.outline.slice(0, Math.max(2, Math.ceil(frameData.outline.length * hold)));
     ctx.lineWidth = 8;
@@ -360,7 +453,7 @@ function drawBody(now, r, cw, ch, hold, color) {
   }
 }
 
-function draw(outline, r, cw, ch, hold) {
+function draw(outline, r, cw, ch, hold, arms) {
   const dpr = window.devicePixelRatio || 1;
   if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
     canvas.width = Math.round(cw * dpr);
@@ -370,6 +463,7 @@ function draw(outline, r, cw, ch, hold) {
   ctx.clearRect(0, 0, cw, ch);
   const color = r.all ? "#3ddc84" : "#ffffff";
   if (frameData.body) { drawBody(outline, r, cw, ch, hold, color); return; }
+  if (frameData.upper) drawUpper(frameData.upper, arms, r, cw, ch, color);
   const P = frameData.pts;
 
   // The frame: the photo's own eyes, eyebrows, nose, lips and face outline.

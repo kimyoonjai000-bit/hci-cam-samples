@@ -67,3 +67,8 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 /* "내 사진" tile in the picker */
 .pick.add .plus { display: flex; align-items: center; justify-content: center; width: 63px; height: 84px; border-radius: 8px;
   border: 2px dashed #777; color: #ddd; font-size: 30px; font-weight: 300; }
+
+/* Category tabs above the picker */
+.tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+.tab { padding: 6px 14px; border-radius: 99px; border: 1px solid #555; background: none; color: #bbb; font-size: 13.5px; font-family: inherit; }
+.tab.on { background: #ffd84d; border-color: #ffd84d; color: #111; font-weight: 700; }

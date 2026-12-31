@@ -94,3 +94,25 @@ export function bodyFrameFrom(res, w, h) {
   if (!outline) return null;
   return { joints: JOINTS.map((k) => mapPoint(lm[k], w, h, 3, 4).map((v) => +v.toFixed(4))), outline };
 }
+
+// Upper-body part of a photo that is framed by the face: silhouette + the two shoulders.
+// Returns null when the shoulders are not in the picture.
+export function upperFrameFrom(res, w, h) {
+  const lm = res.landmarks && res.landmarks[0];
+  if (!lm || ![11, 12].every((k) => lm[k].visibility > 0.5)) return null;
+  const m = res.segmentationMasks && res.segmentationMasks[0];
+  const outline = m ? traceSilhouette(m.getAsFloat32Array(), m.width, m.height) : null;
+  if (!outline) return null;
+  return { shoulders: [11, 12].map((k) => mapPoint(lm[k], w, h, 3, 4).map((v) => +v.toFixed(4))), outline };
+}
+
+// Are both shoulders where the photo has them? The biggest of the two distances counts, so a
+// turned or leaning body is caught too. Distances are in picture heights.
+export function createShoulderJudge(target, tol, hold, aspect = 0.75) {
+  let ok = false;
+  return function judge(now) {
+    if (!now) return (ok = false);
+    const d = Math.max(...target.map(([x, y], i) => Math.hypot((now[i][0] - x) * aspect, now[i][1] - y)));
+    return (ok = d <= tol * (ok ? hold : 1));
+  };
+}
