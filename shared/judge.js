@@ -179,3 +179,48 @@ export function createShapeJudge(targetPoints, tol, aspect = 0.75) {
     return { okX: st.okX, okY: st.okY, okH: st.okH, okP: st.okP, all: st.okX && st.okY && st.okH && st.okP, noface: false, shapeError: d };
   };
 }
+
+// =====================================================================================
+// Strict match (sample A, v14): position + size of the features, and the head's real 3D
+// direction. The direction of the photo's head and of the face in the camera are measured by
+// the same face finder and compared directly, so it does not depend on whose face it is.
+// =====================================================================================
+
+// 4x4 column-major pose matrix -> the three axis directions of the head (9 numbers, unit length).
+export function headAxes(data) {
+  const out = [];
+  for (let c = 0; c < 3; c++) {
+    const v = [data[c * 4], data[c * 4 + 1], data[c * 4 + 2]], n = Math.hypot(...v) || 1;
+    out.push(v[0] / n, v[1] / n, v[2] / n);
+  }
+  return out;
+}
+export function smoothAxes(prev, next, a = 0.5) {
+  if (!prev) return next;
+  const m = next.map((v, i) => prev[i] + (v - prev[i]) * a);
+  return headAxes([m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0]);
+}
+// Angle in degrees between two head directions (up/down, left/right and tilt together).
+export function angleBetween(a, b) {
+  let t = 0;
+  for (let i = 0; i < 9; i++) t += a[i] * b[i];
+  return Math.acos(Math.max(-1, Math.min(1, (t - 1) / 2))) * 180 / Math.PI;
+}
+// tol = { tolX, tolY, tolSize, tolAngle, hold }  (tolAngle in degrees)
+export function createPoseJudge(targetPoints, targetAxes, tol, aspect = 0.75) {
+  const t = describe(targetPoints, aspect);
+  const st = { okX: false, okY: false, okH: false, okP: false };
+  return function judge(points, axes) {
+    if (!points || !axes) {
+      st.okX = st.okY = st.okH = st.okP = false;
+      return { ...st, all: false };
+    }
+    const m = describe(points, aspect), angle = angleBetween(axes, targetAxes);
+    const k = (ok) => (ok ? tol.hold : 1);
+    st.okX = Math.abs(m.cx - t.cx) <= tol.tolX * k(st.okX);
+    st.okY = Math.abs(m.cy - t.cy) <= tol.tolY * k(st.okY);
+    st.okH = Math.abs(m.s / t.s - 1) <= tol.tolSize * k(st.okH);
+    st.okP = angle <= tol.tolAngle * k(st.okP);
+    return { ...st, all: st.okX && st.okY && st.okH && st.okP, angle };
+  };
+}

@@ -11,7 +11,7 @@
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 A · v13</span>
+  <span class="tag">샘플 A · v14</span>
   <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
@@ -71,13 +71,13 @@ setTimeout(function () {
 }, 10000);
 </script>
 <script type="module">
-import { mapPoint, smoothPoints, createShapeJudge } from "../shared/judge.js";
+import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge } from "../shared/judge.js";
 import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
 import { grabFrame } from "../shared/photo.js";
 import { unlockSound, ding, click } from "../shared/sound.js";
 import { playDemo } from "../shared/demo.js";
 import { drawFeatureFrame, headFromFace } from "../shared/facedraw.js";
-import { CONTOURS, KEY, FRAMES } from "./examples/frames.js";
+import { CONTOURS, KEY, FRAMES, AXES } from "./examples/frames.js";
 
 playDemo(document.getElementById("demo"), "a");
 
@@ -97,12 +97,13 @@ const PRESETS = [
   { name: "옆에 여백",       img: "examples/8.jpg" },
   { name: "가까이 크게",     img: "examples/9.jpg" },
 ];
-// Allowed error (TEMPORARY values).
+// Allowed error (TEMPORARY values). Smaller = stricter.
+// Checked against all 81 pairs of the nine example photos: each frame accepts only its own photo.
 //   tolX, tolY : face centre, as parts of the picture width / height
-//   tolSize    : face size, 0.15 = up to 15% bigger or smaller
-//   tolShape   : how differently the features may sit once position and size are taken out
-//                (0.045 is roughly a 17 degree difference in angle)
-const TOL = { tolX: 0.06, tolY: 0.05, tolSize: 0.15, tolShape: 0.045, hold: 1.5 };
+//   tolSize    : face size, 0.10 = up to 10% bigger or smaller
+//   tolAngle   : head direction (up/down, left/right and tilt together), in degrees
+//   hold       : once met, a condition stays met inside tol * hold, so a shaking hand does not flip it
+const TOL = { tolX: 0.035, tolY: 0.03, tolSize: 0.10, tolAngle: 6, hold: 1.25 };
 const FACE_LOST_MS = 500;     // how long without a face before giving up on it
 const HOLD_MS = 1200;         // the face must stay on the frame this long, then the picture is taken
 
@@ -110,6 +111,7 @@ const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("overlay"), stage = $("stage"), ctx = canvas.getContext("2d");
 let frameData = null, judge = null;
 let paused = false;      // true while the result screen is showing
+let measuring = false;   // true while a new photo is being measured: never shoot with the old frame then
 let okSince = 0;         // when the face landed on the frame (0 = it is not on it now)
 
 // ---- Composition picker: tap a photo and its composition becomes the frame ----
@@ -134,11 +136,11 @@ function addItem(name, img, frame, atFront) {
 }
 function choose(item) {
   frameData = item.frame;
-  judge = createShapeJudge(KEY.map((k) => frameData.pts[k]), TOL);
+  judge = createPoseJudge(KEY.map((k) => frameData.pts[k]), frameData.axes, TOL);
   okSince = 0;
   items.forEach((it) => it.button.classList.toggle("on", it === item));
 }
-PRESETS.forEach((p, i) => addItem(p.name, p.img, FRAMES[i], false));
+PRESETS.forEach((p, i) => addItem(p.name, p.img, { ...FRAMES[i], axes: AXES[i] }, false));
 choose(items[0]);
 
 // ---- "내 사진": take the composition from any photo the user likes ----
@@ -166,7 +168,7 @@ async function frameFromPhoto(file) {
   // the same way its thumbnail is shown.
   const pts = {};
   for (const i of NEEDED) pts[i] = mapPoint(face[i], c.width, c.height, 3, 4);
-  return { url, frame: { pts } };
+  return { url, frame: { pts, axes: headAxes(res.facialTransformationMatrixes[0].data) } };
 }
 $("addPhoto").addEventListener("click", () => $("photoFile").click());
 $("photoFile").addEventListener("change", async () => {
@@ -174,6 +176,7 @@ $("photoFile").addEventListener("change", async () => {
   $("photoFile").value = "";
   if (!file) return;
   $("noticeLine").textContent = "사진 분석 중…";
+  measuring = true;
   try {
     const got = await frameFromPhoto(file);
     if (!got) { $("noticeLine").textContent = "이 사진에서 얼굴을 찾지 못했어요. 얼굴이 잘 보이는 사진으로 해 주세요."; return; }
@@ -183,6 +186,9 @@ $("photoFile").addEventListener("change", async () => {
     $("noticeLine").textContent = "";
   } catch (e) {
     $("noticeLine").textContent = "사진을 분석하지 못했어요. 다시 시도해 주세요.";
+  } finally {
+    measuring = false;
+    okSince = 0;
   }
 });
 
@@ -243,6 +249,7 @@ $("again").addEventListener("click", () => {
 function run(landmarker) {
   let lastTime = -1, lastSeen = 0;
   let key = null;          // key points of the face seen now (smoothed), 0..1 of the visible picture
+  let axes = null;         // head direction of the face seen now (smoothed)
   let outline = null;      // outline of the face seen now, for the thin yellow marker
   function frame() {
     requestAnimationFrame(frame);
@@ -256,12 +263,14 @@ function run(landmarker) {
     if (face) {
       key = smoothPoints(key, KEY.map((k) => mapPoint(face[k], vw, vh, cw, ch)));
       outline = smoothPoints(outline, CONTOURS.oval[0].map((k) => mapPoint(face[k], vw, vh, cw, ch)));
+      const pose = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];
+      if (pose) axes = smoothAxes(axes, headAxes(pose.data));
       lastSeen = now;
     } else if (now - lastSeen > FACE_LOST_MS) {
-      key = outline = null;
+      key = outline = axes = null;
     }
-    const r = judge(key);
-    if (r.all) { if (!okSince) { okSince = now; ding(); } } else okSince = 0;
+    const r = judge(key, axes);
+    if (r.all && !measuring) { if (!okSince) { okSince = now; ding(); } } else okSince = 0;
     const hold = okSince ? Math.min(1, (now - okSince) / HOLD_MS) : 0;   // 0..1, how long it has been held
     stage.classList.toggle("ok", r.all);   // no words on the camera screen: green means it matches
     $("cX").classList.toggle("ok", r.okX);
