@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>구도 안내 카메라 — 샘플 A / B</title>
+<link rel="stylesheet" href="shared/style.css">
+<script src="shared/inapp.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">HCI TEAM 2 · 샘플 v12</span>
+  <h1>구도 안내 카메라 — 샘플 A / B</h1>
+  <p>우리 앱을 <b>누가 쓰는 앱</b>으로 만들지 정하기 위한 샘플이에요. 둘 다 직접 써 보고 투표해 주세요.</p>
+  <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
+
+  <a class="card" href="a/">
+    <b>샘플 A — 다른 사람을 찍어 줄 때</b>
+    <span>찍는 사람이 화면을 보면서, 화면의 안내를 따라 폰을 움직여요.</span>
+    <canvas id="demoA" class="demo" aria-label="샘플 A 사용 예시 애니메이션"></canvas>
+    <span>눌러서 직접 써 보기 ›</span>
+  </a>
+  <a class="card" href="b/">
+    <b>샘플 B — 혼자서 나를 찍을 때</b>
+    <span>화면을 볼 수 없으니, 소리 안내를 듣고 폰을 움직여요. (소리를 켜 주세요)</span>
+    <canvas id="demoB" class="demo" aria-label="샘플 B 사용 예시 애니메이션"></canvas>
+    <span>눌러서 직접 써 보기 ›</span>
+  </a>
+
+  <p class="small">아이폰은 Safari, 삼성폰은 Chrome에서 열어 주세요.<br>
+  카메라 화면은 폰 안에서만 처리되고 어디로도 전송·저장되지 않아요.<br>
+  디자인과 목표 위치는 임시예요. "누가, 어떤 상황에서 쓰는가"만 느껴 보세요.</p>
+</div>
+<script type="module">
+import { playDemo } from "./shared/demo.js";
+playDemo(document.getElementById("demoA"), "a");
+playDemo(document.getElementById("demoB"), "b");
+</script>
+</body>
+</html>

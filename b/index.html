@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>샘플 B — 혼자 찍는 사람용 (소리 안내)</title>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/inapp.js"></script>
+</head>
+<body>
+
+<!-- 1) Start screen -->
+<div id="start" class="wrap">
+  <span class="tag">샘플 B · v3</span>
+  <h1>혼자서 나를 찍을 때<br>소리로 안내</h1>
+  <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
+  <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
+  <p class="demo-cap">▲ 사용 예시 (그림으로 본 흐름)</p>
+  <ol>
+    <li>폰의 <b>무음 모드를 끄고</b> 음량을 올려요.</li>
+    <li><b>시작</b>을 누르고, 카메라 사용을 <b>허용</b>해요.</li>
+    <li>폰을 <b>뒤집어서</b> 뒷면 카메라가 내 얼굴을 보게 들어요. (팔을 뻗은 정도의 거리)</li>
+    <li>화면은 보지 말고, <b>들리는 말대로 폰을 움직여요.</b></li>
+    <li>"좋아요"가 들리면 <b>그대로 잠깐 멈춰요.</b> 찰칵 소리와 함께 자동으로 찍혀요. 그다음 폰을 돌려 사진을 확인해요.</li>
+  </ol>
+  <button id="go" class="btn" disabled>불러오는 중…</button>
+  <div id="err" class="err" hidden></div>
+  <p class="small">카메라 화면은 이 폰 안에서만 처리되고 어디로도 전송되지 않아요.<br>찍은 사진은 이 화면에만 보이고 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.<br>목표 위치는 임시값이에요.</p>
+</div>
+
+<!-- 2) Live screen (the user is not expected to look at it) -->
+<div id="app" hidden>
+  <div id="hint"><span class="ico">🔊</span><span class="txt">준비 중…</span></div>
+  <div id="stage" class="stage">
+    <!-- playsinline + muted are required for inline video on iPhone Safari -->
+    <video id="video" autoplay playsinline muted></video>
+  </div>
+  <div class="chips">
+    <span id="cX" class="chip">좌우</span>
+    <span id="cY" class="chip">높이</span>
+    <span id="cH" class="chip">거리</span>
+  </div>
+  <div class="foot small">샘플 B · 임시 목표값 · 화면은 폰 밖으로 나가지 않음<br>이 화면은 안 봐도 돼요. 소리만 들으세요.</div>
+</div>
+
+<!-- 3) Result screen -->
+<div id="result" hidden>
+  <div id="pic" class="pic"></div>
+  <div class="verdict">✔ 소리 안내만으로 찍은 사진이에요</div>
+  <p class="small">이 사진은 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.</p>
+  <button id="again" class="btn">다시 찍기</button>
+</div>
+
+<script>
+// If the page's program could not be downloaded, tell the tester instead of staying silent.
+setTimeout(function () {
+  if (window.__ready) return;
+  var e = document.getElementById("err");
+  e.textContent = "필요한 파일을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";
+  e.hidden = false;
+}, 10000);
+</script>
+<script type="module">
+import { measureFace, smooth, createJudge } from "../shared/judge.js";
+import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
+import { grabFrame } from "../shared/photo.js";
+import { unlockSound, ding, click } from "../shared/sound.js";
+import { playDemo } from "../shared/demo.js";
+
+playDemo(document.getElementById("demo"), "b");
+
+// ---- TEMPORARY target (not taken from real photos yet) ----
+// Arm's-length shot of yourself: face centre in the middle, face about 26% of the frame height.
+// Wider tolerances than sample A because the phone is held blind at arm's length.
+const TARGET = { x: 0.50, y: 0.40, h: 0.26, tolX: 0.08, tolY: 0.07, tolH: 0.06, hold: 1.6 };
+const FACE_LOST_MS = 700;     // how long without a face before saying so
+const STABLE_MS = 350;        // a hint must last this long before it is spoken
+const MIN_GAP_MS = 1800;      // never start a new sentence sooner than this
+const REPEAT_MS = 3500;       // repeat the same sentence this often
+const HOLD_MS = 1200;         // after "좋아요" is said, the composition must stay right this long, then the picture is taken
+
+// What to SAY for each hint. The person using sample B FACES the camera, so the
+// camera's left is their own right: left and right are swapped compared with sample A.
+const SAY = {
+  camLeft:  "폰을 오른쪽으로",
+  camRight: "폰을 왼쪽으로",
+  camUp:    "폰을 위로",
+  camDown:  "폰을 아래로",
+  closer:   "폰을 더 가까이",
+  farther:  "폰을 더 멀리",
+  ok:       "좋아요, 그대로",
+  noface:   "얼굴이 안 보여요",
+};
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), stage = $("stage");
+const judge = createJudge(TARGET);
+let paused = false;      // true while the result screen is showing
+let restart = false;     // set by "다시 찍기" so the loop forgets the previous attempt
+
+// ---- Sound ----
+let lastSaid = "", lastSaidAt = -1e9;
+function say(text, now, extraQuietMs = 0) {
+  if (!("speechSynthesis" in window)) return;
+  lastSaid = text;
+  lastSaidAt = now + extraQuietMs;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR";
+  u.rate = 1.05;
+  speechSynthesis.speak(u);
+}
+
+// Start downloading the face finder right away so it is ready by the time the camera opens.
+const landmarkerReady = createLandmarker();
+landmarkerReady.catch(() => {});   // the real handling happens when the button is pressed
+
+// The program has loaded: let the tester press the button.
+window.__ready = true;
+$("err").hidden = true;
+$("go").disabled = false;
+$("go").textContent = "시작";
+
+$("go").addEventListener("click", async () => {
+  // Phones only allow sound that starts from a tap, so the first sound is made right here.
+  unlockSound();
+  say("소리 안내를 시작합니다. 폰을 뒤집어 들어 주세요.", performance.now(), 2500);
+
+  $("go").disabled = true;
+  $("go").textContent = "준비 중…";
+  $("err").hidden = true;
+  try {
+    await startCamera(video);
+    $("start").hidden = true;
+    $("app").hidden = false;
+    const landmarker = await landmarkerReady;
+    keepAwake();
+    run(landmarker);
+  } catch (e) {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    $("app").hidden = true;
+    $("start").hidden = false;
+    $("err").textContent = explainError(e);
+    $("err").hidden = false;
+    $("go").disabled = false;
+    $("go").textContent = "다시 시도";
+  }
+});
+
+// ---- Taking a picture: automatic, because the person cannot see or reach the screen ----
+function shoot(now) {
+  const pic = grabFrame(video, stage.clientWidth, stage.clientHeight);
+  paused = true;
+  click();
+  say("찍었어요. 폰을 돌려 사진을 확인하세요.", now);
+  $("pic").replaceChildren(pic);
+  $("app").hidden = true;
+  $("result").hidden = false;
+}
+$("again").addEventListener("click", () => {
+  $("pic").replaceChildren();     // throw the picture away
+  $("result").hidden = true;
+  $("app").hidden = false;
+  say("다시 안내합니다. 폰을 뒤집어 들어 주세요.", performance.now(), 2000);
+  restart = true;
+  paused = false;
+});
+
+function run(landmarker) {
+  let lastTime = -1, m = null, lastSeen = performance.now();
+  let pending = null, pendingSince = 0, spokenHint = null, okSince = 0;
+  function frame() {
+    requestAnimationFrame(frame);
+    if (paused || video.readyState < 2 || video.currentTime === lastTime) return;
+    lastTime = video.currentTime;
+    const now = performance.now();
+    if (restart) {
+      restart = false;
+      m = null; lastSeen = now; pending = null; spokenHint = null; okSince = 0;
+    }
+    const res = landmarker.detectForVideo(video, now);
+    const face = res.faceLandmarks && res.faceLandmarks[0];
+    if (face) {
+      m = smooth(m, measureFace(face, video.videoWidth, video.videoHeight, stage.clientWidth, stage.clientHeight));
+      lastSeen = now;
+    } else if (now - lastSeen > FACE_LOST_MS) {
+      m = null;
+    }
+    const r = judge(m);
+
+    // On-screen copy of what is being said (for someone watching over the shoulder).
+    $("hint").querySelector(".txt").textContent = SAY[r.hint];
+    $("hint").classList.toggle("ok", r.hint === "ok");
+    stage.classList.toggle("ok", r.hint === "ok");
+    $("cX").classList.toggle("ok", r.okX);
+    $("cY").classList.toggle("ok", r.okY);
+    $("cH").classList.toggle("ok", r.okH);
+
+    // "좋아요" has been said and the composition stayed right since then -> take the picture.
+    // (Counting from the spoken "좋아요" guarantees the person hears it before the shutter.)
+    if (!r.all) okSince = 0;
+    if (okSince && now - okSince >= HOLD_MS && face) { shoot(now); return; }   // only on a frame where the face is really seen
+
+    // Speak only a hint that has lasted a moment, and never talk over the last sentence.
+    if (r.hint !== pending) { pending = r.hint; pendingSince = now; }
+    if (now - pendingSince < STABLE_MS) return;
+    if (now - lastSaidAt < MIN_GAP_MS) return;
+    if (pending === spokenHint && now - lastSaidAt < REPEAT_MS) return;
+    if (pending === "ok" && spokenHint !== "ok") ding();
+    if (pending === "ok" && !okSince) okSince = now;
+    spokenHint = pending;
+    say(SAY[pending], now);
+  }
+  frame();
+}
+</script>
+</body>
+</html>

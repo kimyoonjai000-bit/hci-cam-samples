@@ -1,0 +1,69 @@
+/* Rough styling shared by the sample pages. Looks are not the point of these samples. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #111; color: #fff;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  -webkit-text-size-adjust: 100%; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+[hidden] { display: none !important; }
+
+.wrap { max-width: 520px; margin: 0 auto; padding: 20px 18px 28px; }
+h1 { font-size: 22px; margin: 6px 0 4px; }
+.tag { display: inline-block; font-size: 13px; padding: 3px 9px; border-radius: 99px; background: #333; color: #ddd; }
+p, li { font-size: 16px; line-height: 1.55; color: #e6e6e6; }
+ol { padding-left: 22px; margin: 12px 0 18px; }
+.small { font-size: 13px; color: #aaa; line-height: 1.5; }
+.btn { display: block; width: 100%; padding: 17px 14px; margin: 14px 0; border: 0; border-radius: 14px;
+  font-size: 19px; font-weight: 700; color: #111; background: #ffd84d; text-align: center; text-decoration: none; }
+.btn:disabled { opacity: .55; }
+.card { display: block; padding: 18px; margin: 14px 0; border-radius: 16px; background: #222; color: #fff; text-decoration: none; border: 1px solid #3a3a3a; }
+.card b { font-size: 20px; }
+.card span { display: block; margin-top: 6px; font-size: 15px; color: #ccc; line-height: 1.5; }
+.note { padding: 12px 14px; border-radius: 12px; background: #3a2a00; color: #ffe9a8; font-size: 15px; line-height: 1.5; margin: 12px 0; }
+.err { padding: 12px 14px; border-radius: 12px; background: #4a1515; color: #ffd0d0; font-size: 15px; line-height: 1.5; margin: 12px 0; }
+
+/* Live screen */
+#app { display: flex; flex-direction: column; align-items: center; height: 100dvh; padding: 8px 8px 10px; }
+#hint { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 28px; font-weight: 800; text-align: center; border-radius: 14px; background: #222; padding: 8px 10px; margin-bottom: 8px; }
+#hint.ok { background: #1f7a44; }
+#hint .ico { font-size: 34px; line-height: 1; }
+.stage { position: relative; width: 100%; max-width: calc((100dvh - var(--reserve, 190px)) * 0.75); aspect-ratio: 3 / 4;
+  overflow: hidden; border-radius: 12px; background: #000; outline: 4px solid transparent; }
+.stage.ok { outline-color: #3ddc84; }
+.stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage video { object-fit: cover; }
+.chips { display: flex; gap: 8px; margin-top: 10px; }
+.chip { font-size: 15px; padding: 6px 12px; border-radius: 99px; background: #333; color: #bbb; }
+.chip.ok { background: #1f7a44; color: #fff; }
+.foot { margin-top: 8px; text-align: center; }
+
+
+/* White flash when a picture is taken */
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.flash.go { animation: flash .35s ease-out; }
+@keyframes flash { from { opacity: .9; } to { opacity: 0; } }
+
+/* Result screen */
+#result { display: flex; flex-direction: column; align-items: center; min-height: 100dvh; padding: 10px 12px 18px; }
+#result .pic { width: 100%; max-width: calc((100dvh - 230px) * 0.75); }
+#result canvas { display: block; width: 100%; height: auto; border-radius: 12px; }
+#result .verdict { font-size: 19px; font-weight: 700; margin: 12px 0 2px; text-align: center; }
+#result .btn { max-width: 420px; }
+
+/* "How it is used" animation */
+.demo { display: block; width: 100%; aspect-ratio: 340 / 236; border-radius: 14px; margin: 10px 0 4px; }
+.demo-cap { font-size: 13px; color: #aaa; margin: 0 0 6px; }
+
+/* Composition picker (sample A) */
+.picker { width: 100%; margin-top: 8px; }
+.picker-title { font-size: 12.5px; color: #aaa; text-align: center; margin-bottom: 5px; }
+.picker-row { display: flex; justify-content: flex-start; gap: 8px; overflow-x: auto; padding: 4px 6px 2px; -webkit-overflow-scrolling: touch; }
+.picker-row .pick { flex: 0 0 auto; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #bbb; font-size: 11px; font-family: inherit; white-space: nowrap; }
+.pick canvas, .pick img { display: block; width: 63px; height: 84px; object-fit: cover; border-radius: 8px; outline: 3px solid transparent; outline-offset: 1px; }
+.pick.on { color: #ffd84d; font-weight: 700; }
+.pick.on canvas, .pick.on img { outline-color: #ffd84d; }
+
+/* "내 사진" tile in the picker */
+.pick.add .plus { display: flex; align-items: center; justify-content: center; width: 63px; height: 84px; border-radius: 8px;
+  border: 2px dashed #777; color: #ddd; font-size: 30px; font-weight: 300; }

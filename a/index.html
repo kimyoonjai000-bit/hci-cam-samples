@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>샘플 A — 찍어 주는 사람용 (화면 안내)</title>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/inapp.js"></script>
+</head>
+<body style="--reserve: 255px">
+
+<!-- 1) Start screen -->
+<div id="start" class="wrap">
+  <span class="tag">샘플 A · v12</span>
+  <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
+  <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
+  <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
+  <p class="demo-cap">▲ 사용 예시 (그림으로 본 흐름)</p>
+  <ol>
+    <li><b>카메라 켜기</b>를 누르고, 카메라 사용을 <b>허용</b>해요.</li>
+    <li>화면 아래 <b>구도 예시 사진</b> 중 하나를 눌러요. 그 사진의 구도가 화면에 <b>얼굴 틀</b>로 나타나요.</li>
+    <li>따라 찍고 싶은 사진이 따로 있으면 <b>＋ 내 사진</b>을 눌러 골라요. 그 사진 속 얼굴의 위치·크기·각도가 틀이 돼요. (사진은 폰 밖으로 나가지 않아요.)</li>
+    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. 틀은 예시 사진 속 얼굴을 그대로 따라 그린 선이에요.</li>
+    <li>겹치면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 초록색 테두리가 한 바퀴 차면서 자동으로 찍혀요.</li>
+  </ol>
+  <div class="note"><b>찍어 줄 사람이 옆에 없다면</b><br>① 거울 앞에 서서 거울 속 내 얼굴을 비추거나<br>② 다른 화면(노트북, TV)에 띄운 인물 사진을 비춰도 똑같이 동작해요.</div>
+  <button id="go" class="btn" disabled>불러오는 중…</button>
+  <div id="err" class="err" hidden></div>
+  <p class="small">카메라 화면은 이 폰 안에서만 처리되고 어디로도 전송되지 않아요.<br>찍은 사진은 이 화면에만 보이고 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.<br>구도 예시 사진은 AI로 만든 가상 인물이에요(실제 사람 아님).</p>
+</div>
+
+<!-- 2) Live screen -->
+<div id="app" hidden>
+  <div id="stage" class="stage">
+    <!-- playsinline + muted are required for inline video on iPhone Safari -->
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="flash" class="flash"></div>
+  </div>
+  <div class="chips">
+    <span id="cX" class="chip">좌우</span>
+    <span id="cY" class="chip">높이</span>
+    <span id="cH" class="chip">거리</span>
+    <span id="cP" class="chip">각도</span>
+  </div>
+  <div class="picker">
+    <div class="picker-title">구도 고르기 · 원하는 사진은 ＋로 추가 · 옆으로 밀면 더 있어요</div>
+    <div id="picks" class="picker-row">
+      <button id="addPhoto" class="pick add"><span class="plus">＋</span><span>내 사진</span></button>
+    </div>
+    <input id="photoFile" type="file" accept="image/*" hidden>
+    <div id="dbg" class="small" style="text-align:center;font-size:11px;margin-top:2px"></div>
+  </div>
+</div>
+
+<!-- 3) Result screen -->
+<div id="result" hidden>
+  <div id="pic" class="pic"></div>
+  <div class="verdict">✔ 틀에 맞아서 자동으로 찍혔어요</div>
+  <p class="small">이 사진은 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.</p>
+  <button id="again" class="btn">다시 찍기</button>
+</div>
+
+<script>
+// If the page's program could not be downloaded, tell the tester instead of staying silent.
+setTimeout(function () {
+  if (window.__ready) return;
+  var e = document.getElementById("err");
+  e.textContent = "필요한 파일을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";
+  e.hidden = false;
+}, 10000);
+</script>
+<script type="module">
+import { mapPoint, smoothPoints, createShapeJudge } from "../shared/judge.js";
+import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
+import { grabFrame } from "../shared/photo.js";
+import { unlockSound, ding, click } from "../shared/sound.js";
+import { playDemo } from "../shared/demo.js";
+import { drawFeatureFrame, headFromFace } from "../shared/facedraw.js";
+import { CONTOURS, KEY, FRAMES } from "./examples/frames.js";
+
+playDemo(document.getElementById("demo"), "a");
+
+// ---- Compositions: one per example photo ----
+// The example photos are AI-generated pictures of a made-up person (not a real person's photo).
+// FRAMES[i] holds where that photo's eyes, eyebrows, nose, lips and face outline really are,
+// measured from the photo beforehand. That is drawn as the frame, and the face in the camera
+// has to land on it.
+const PRESETS = [
+  { name: "정면 가운데",     img: "examples/1.jpg" },
+  { name: "위에서 살짝",     img: "examples/2.jpg" },
+  { name: "대각선 45도(우)", img: "examples/3.jpg" },
+  { name: "대각선 45도(좌)", img: "examples/4.jpg" },
+  { name: "아래에서 살짝",   img: "examples/5.jpg" },
+  { name: "오른쪽 보기",     img: "examples/6.jpg" },
+  { name: "왼쪽 보기",       img: "examples/7.jpg" },
+  { name: "옆에 여백",       img: "examples/8.jpg" },
+  { name: "가까이 크게",     img: "examples/9.jpg" },
+];
+// Allowed error (TEMPORARY values).
+//   tolX, tolY : face centre, as parts of the picture width / height
+//   tolSize    : face size, 0.15 = up to 15% bigger or smaller
+//   tolShape   : how differently the features may sit once position and size are taken out
+//                (0.045 is roughly a 17 degree difference in angle)
+const TOL = { tolX: 0.06, tolY: 0.05, tolSize: 0.15, tolShape: 0.045, hold: 1.5 };
+const FACE_LOST_MS = 500;     // how long without a face before giving up on it
+const HOLD_MS = 1200;         // the face must stay on the frame this long, then the picture is taken
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("overlay"), stage = $("stage"), ctx = canvas.getContext("2d");
+let frameData = null, judge = null;
+let paused = false;      // true while the result screen is showing
+let okSince = 0;         // when the face landed on the frame (0 = it is not on it now)
+
+// ---- Composition picker: tap a photo and its composition becomes the frame ----
+// Every entry is { name, img, frame, button }. The nine examples come first; photos the
+// user adds with "내 사진" are put in front of them.
+const items = [];
+function addItem(name, img, frame, atFront) {
+  const item = { name, img, frame };
+  const b = document.createElement("button");
+  b.className = "pick";
+  const pic = document.createElement("img");
+  pic.alt = name;
+  pic.src = img;
+  const label = document.createElement("span");
+  label.textContent = name;
+  b.append(pic, label);
+  b.addEventListener("click", () => choose(item));
+  item.button = b;
+  if (atFront) { $("addPhoto").after(b); items.unshift(item); }
+  else { $("picks").append(b); items.push(item); }
+  return item;
+}
+function choose(item) {
+  frameData = item.frame;
+  judge = createShapeJudge(KEY.map((k) => frameData.pts[k]), TOL);
+  okSince = 0;
+  items.forEach((it) => it.button.classList.toggle("on", it === item));
+}
+PRESETS.forEach((p, i) => addItem(p.name, p.img, FRAMES[i], false));
+choose(items[0]);
+
+// ---- "내 사진": take the composition from any photo the user likes ----
+// The photo is read and measured inside this phone only. It is never uploaded.
+const NEEDED = [...new Set([...Object.values(CONTOURS).flat(2), ...KEY])];   // every landmark the frame uses
+let myCount = 0;
+async function frameFromPhoto(file) {
+  const url = URL.createObjectURL(file);
+  const pic = new Image();
+  pic.src = url;
+  await pic.decode();
+  // Big photos are shrunk first: the face finder does not need more than this.
+  const k = Math.min(1, 1280 / Math.max(pic.naturalWidth, pic.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(pic.naturalWidth * k);
+  c.height = Math.round(pic.naturalHeight * k);
+  c.getContext("2d").drawImage(pic, 0, 0, c.width, c.height);
+  // A second face finder in still-picture mode, used once and then closed.
+  const finder = await createLandmarker("IMAGE");
+  let res;
+  try { res = finder.detect(c); } finally { if (finder.close) finder.close(); }
+  const face = res.faceLandmarks && res.faceLandmarks[0];
+  if (!face) { URL.revokeObjectURL(url); return null; }
+  // The camera picture is 3 wide and 4 tall. A photo of another shape is centre-cropped to it,
+  // the same way its thumbnail is shown.
+  const pts = {};
+  for (const i of NEEDED) pts[i] = mapPoint(face[i], c.width, c.height, 3, 4);
+  return { url, frame: { pts } };
+}
+$("addPhoto").addEventListener("click", () => $("photoFile").click());
+$("photoFile").addEventListener("change", async () => {
+  const file = $("photoFile").files[0];
+  $("photoFile").value = "";
+  if (!file) return;
+  $("dbg").textContent = "사진 분석 중…";
+  try {
+    const got = await frameFromPhoto(file);
+    if (!got) { $("dbg").textContent = "이 사진에서 얼굴을 찾지 못했어요. 얼굴이 잘 보이는 사진으로 해 주세요."; return; }
+    myCount++;
+    choose(addItem("내 사진 " + myCount, got.url, got.frame, true));
+    $("picks").scrollTo({ left: 0, behavior: "smooth" });
+    $("dbg").textContent = "";
+  } catch (e) {
+    $("dbg").textContent = "사진을 분석하지 못했어요. 다시 시도해 주세요.";
+  }
+});
+
+// Start downloading the face finder right away so it is ready by the time the camera opens.
+const landmarkerReady = createLandmarker();
+landmarkerReady.catch(() => {});   // the real handling happens when the button is pressed
+
+// The program has loaded: let the tester press the button.
+window.__ready = true;
+$("err").hidden = true;
+$("go").disabled = false;
+$("go").textContent = "카메라 켜기";
+
+$("go").addEventListener("click", async () => {
+  unlockSound();           // phones only allow sound that starts from a tap
+  $("go").disabled = true;
+  $("go").textContent = "준비 중…";
+  $("err").hidden = true;
+  try {
+    await startCamera(video);
+    $("start").hidden = true;
+    $("app").hidden = false;
+    $("dbg").textContent = "얼굴 인식 준비 중…";
+    const landmarker = await landmarkerReady;
+    $("dbg").textContent = "";
+    keepAwake();
+    run(landmarker);
+  } catch (e) {
+    $("app").hidden = true;
+    $("start").hidden = false;
+    $("err").textContent = explainError(e);
+    $("err").hidden = false;
+    $("go").disabled = false;
+    $("go").textContent = "다시 시도";
+  }
+});
+
+// ---- Taking a picture: automatic, once the face has stayed on the frame for HOLD_MS ----
+function shoot() {
+  const pic = grabFrame(video, stage.clientWidth, stage.clientHeight);
+  paused = true;
+  click();
+  $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
+  setTimeout(() => {
+    $("pic").replaceChildren(pic);
+    $("app").hidden = true;
+    $("result").hidden = false;
+  }, 300);
+}
+$("again").addEventListener("click", () => {
+  $("pic").replaceChildren();     // throw the picture away
+  $("result").hidden = true;
+  $("app").hidden = false;
+  okSince = 0;
+  paused = false;
+});
+
+function run(landmarker) {
+  let lastTime = -1, lastSeen = 0;
+  let key = null;          // key points of the face seen now (smoothed), 0..1 of the visible picture
+  let outline = null;      // outline of the face seen now, for the thin yellow marker
+  function frame() {
+    requestAnimationFrame(frame);
+    if (paused || video.readyState < 2 || video.currentTime === lastTime) return;
+    lastTime = video.currentTime;
+    const now = performance.now();
+    const res = landmarker.detectForVideo(video, now);
+    const face = res.faceLandmarks && res.faceLandmarks[0];
+    const cw = stage.clientWidth, ch = stage.clientHeight;
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (face) {
+      key = smoothPoints(key, KEY.map((k) => mapPoint(face[k], vw, vh, cw, ch)));
+      outline = smoothPoints(outline, CONTOURS.oval[0].map((k) => mapPoint(face[k], vw, vh, cw, ch)));
+      lastSeen = now;
+    } else if (now - lastSeen > FACE_LOST_MS) {
+      key = outline = null;
+    }
+    const r = judge(key);
+    if (r.all) { if (!okSince) { okSince = now; ding(); } } else okSince = 0;
+    const hold = okSince ? Math.min(1, (now - okSince) / HOLD_MS) : 0;   // 0..1, how long it has been held
+    stage.classList.toggle("ok", r.all);   // no words on the camera screen: green means it matches
+    $("cX").classList.toggle("ok", r.okX);
+    $("cY").classList.toggle("ok", r.okY);
+    $("cH").classList.toggle("ok", r.okH);
+    $("cP").classList.toggle("ok", r.okP);
+    draw(outline, r, cw, ch, hold);
+    if (hold >= 1 && face) shoot();     // only on a frame where the face is really seen
+  }
+  frame();
+}
+
+function draw(outline, r, cw, ch, hold) {
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const color = r.all ? "#3ddc84" : "#ffffff";
+  const P = frameData.pts;
+
+  // The frame: the photo's own eyes, eyebrows, nose, lips and face outline.
+  const top = P[10][1] * ch, chin = P[152][1] * ch;
+  const head = headFromFace((top + chin) / 2, chin - top);
+  const hx = (P[234][0] + P[454][0]) / 2 * cw;
+  drawFeatureFrame(ctx, P, CONTOURS, cw, ch, color, 4.5);
+
+  // "Hold still" ring: fills up around the frame, and the picture is taken when it is full.
+  if (hold > 0) {
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#3ddc84";
+    ctx.beginPath();
+    ctx.ellipse(hx, head.cy, head.h * 0.37 + 14, head.h / 2 + 14, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hold);
+    ctx.stroke();
+  }
+
+  // Where the app sees the face right now: a thin yellow outline.
+  if (outline) {
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = r.all ? "#3ddc84" : "#ffd84d";
+    ctx.beginPath();
+    outline.forEach(([x, y], i) => (i ? ctx.lineTo(x * cw, y * ch) : ctx.moveTo(x * cw, y * ch)));
+    ctx.stroke();
+  }
+}
+</script>
+</body>
+</html>
