@@ -151,3 +151,10 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .picker.slim .pick img, .picker.slim .pick.add .plus { width: 54px; height: 72px; }
 .pick.flip img { transform: scaleX(-1); }
 .viewer .vmeta { text-align: center; font-size: 12px; color: #aaa; min-height: 18px; }
+
+/* Sample A (v20): frame size control on the camera picture; green shutter when nearly matched */
+.sizer { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; border-radius: 99px; background: rgba(0, 0, 0, .55); }
+.sizer button { height: 36px; min-width: 36px; padding: 0 4px; border: 0; background: none; color: #fff; font-size: 19px; font-family: inherit; }
+.sizer #sizeNow { min-width: 54px; font-size: 12px; }
+.shutter.near { border-color: #3ddc84; }
+.shutter.near::after { background: #3ddc84; }

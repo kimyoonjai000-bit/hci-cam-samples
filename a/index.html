@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>샘플 A — 찍어 주는 사람용 (화면 안내)</title>
-<!-- "?v=19": when a file in shared/ changes, raise this number here and in the imports below,
+<!-- "?v=20": when a file in shared/ changes, raise this number here and in the imports below,
      so a phone never mixes this page with an older copy of that file it kept. -->
-<link rel="stylesheet" href="../shared/style.css?v=19">
+<link rel="stylesheet" href="../shared/style.css?v=20">
 <script src="../shared/inapp.js"></script>
 </head>
 <body style="--reserve: 310px">
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 A · v19</span>
+  <span class="tag">샘플 A · v20</span>
   <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
@@ -22,10 +22,10 @@
     <li><b>카메라 켜기</b>를 누르고, 카메라 사용을 <b>허용</b>해요.</li>
     <li>화면 아래에서 <b>상반신 / 전신</b>을 고르고, <b>구도 예시 사진</b> 중 하나를 눌러요. 그 사진의 구도가 화면에 <b>얼굴 틀</b>로 나타나요.</li>
     <li>따라 찍고 싶은 사진이 따로 있으면 <b>＋ 내 사진</b>을 눌러 골라요. 그 사진 속 얼굴과 몸의 위치·크기·각도가 틀이 돼요. <b>고른 사진은 이 폰에서만 보이고 다른 사람은 볼 수 없어요.</b></li>
-    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. <b>전신 구도</b>는 머리부터 발끝까지 몸 윤곽에 맞추고, 상반신 구도는 <b>어깨선</b>도 함께 맞춰요.</li>
+    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. <b>전신 구도</b>는 머리부터 발끝까지 몸 윤곽에 맞추고, 상반신 구도는 <b>어깨선</b>도 함께 맞춰요. 틀이 너무 크거나 작으면 화면 오른쪽 아래의 <b>－ ＋</b>로 <b>틀 크기</b>를 바꿔요. 작게 하면 더 멀리서, 크게 하면 더 가까이서 찍게 돼요.</li>
     <li>화면 아래 표시는 두 가지 색이에요. <b style="color:#ffd84d">노란색</b>은 <b>찍는 사람</b>이 폰을 움직여 맞추는 것(좌우·높이·거리·각도), <b style="color:#6ec6ff">파란색</b>은 <b>찍히는 사람</b>이 맞추는 것(고개·어깨·자세)이에요. <b>가장 많이 어긋난 하나</b>가 크게 표시되니 그것부터 맞춰요.</li>
     <li>화면 왼쪽 위의 작은 그림은 <b>옆에서 본 모습</b>이에요. <b>흰 폰</b>은 찍어야 하는 높이, <b style="color:#ffd84d">노란 폰</b>은 지금 내 폰이에요.</li>
-    <li>다 맞으면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 자동으로 찍혀요. 화면이 넘어가지 않으니 <b>이어서 계속</b> 찍을 수 있어요. 가운데 <b>동그란 버튼</b>을 누르면 맞지 않아도 바로 찍혀요.</li>
+    <li>다 맞으면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 자동으로 찍혀요. 화면이 넘어가지 않으니 <b>이어서 계속</b> 찍을 수 있어요. 가운데 <b>동그란 버튼</b>을 누르면 맞지 않아도 바로 찍혀요. 버튼이 <b style="color:#3ddc84">초록색</b>이면 거의 맞은 거라, 그때 눌러도 돼요.</li>
     <li>반대쪽을 보는 구도로 찍고 싶으면 <b>좌우 반전</b>을 눌러요.</li>
     <li>찍은 사진은 왼쪽 아래에 쌓여요. 누르면 크게 보고, 넘겨 보고, <b>저장·공유·삭제</b>할 수 있어요.</li>
   </ol>
@@ -43,6 +43,12 @@
     <canvas id="overlay"></canvas>
     <!-- seen from the side: how high the phone should be (white) and where it is now (yellow) -->
     <canvas id="side" class="sideview" aria-label="옆에서 본 폰 높이"></canvas>
+    <!-- make the frame smaller or bigger = shoot from further away or from closer -->
+    <div class="sizer">
+      <button id="sizeDown" aria-label="틀 작게">－</button>
+      <button id="sizeNow" aria-label="틀 크기 원래대로">틀 100%</button>
+      <button id="sizeUp" aria-label="틀 크게">＋</button>
+    </div>
     <div id="flash" class="flash"></div>
   </div>
   <!-- Marks. Yellow group: the one holding the phone fixes these. Blue group: the one in the picture. -->
@@ -119,14 +125,14 @@ setTimeout(function () {
 }, 10000);
 </script>
 <script type="module">
-import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge, pitchOfAxes } from "../shared/judge.js?v=19";
+import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge, pitchOfAxes } from "../shared/judge.js?v=20";
 import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
 import { grabFrame } from "../shared/photo.js";
 import { unlockSound, ding, click } from "../shared/sound.js";
 import { playDemo } from "../shared/demo.js";
 import { drawFeatureFrame, headFromFace } from "../shared/facedraw.js";
 import { CONTOURS, KEY, FRAMES, AXES } from "./examples/frames.js";
-import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js?v=19";
+import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js?v=20";
 import { BODY_FRAMES } from "./examples/bodyframes.js";
 import { UPPER } from "./examples/upperframes.js";
 
@@ -155,20 +161,24 @@ const PRESETS = [
   { name: "가까이 크게",     img: "examples/9.jpg" },
 ];
 // Allowed error (TEMPORARY values). Smaller = stricter.
-// Checked against all 81 pairs of the nine example photos: each frame accepts only its own photo.
+// Checked against all 81 pairs of the nine example photos: each frame accepts only its own photo,
+// except that "위에서 살짝" and "아래에서 살짝" accept each other (those two photos are nearly the same).
+// The angle was 6 and the shoulders 0.06 until v19: testers found them too hard to meet together.
 //   tolX, tolY : face centre, as parts of the picture width / height
 //   tolSize    : face size, 0.10 = up to 10% bigger or smaller
 //   tolAngle   : head direction (up/down, left/right and tilt together), in degrees
 //   hold       : once met, a condition stays met inside tol * hold, so a shaking hand does not flip it
-const TOL = { tolX: 0.035, tolY: 0.03, tolSize: 0.10, tolAngle: 6, hold: 1.25 };
+const TOL = { tolX: 0.035, tolY: 0.03, tolSize: 0.10, tolAngle: 8, hold: 1.25 };
 // The same for full-body frames. tolShape: how differently the joints may sit once position and
 // size are taken out (standing vs sitting or level vs from above differ by 0.15 or more).
 const BODY_TOL = { tolX: 0.04, tolY: 0.035, tolSize: 0.08, tolShape: 0.07, hold: 1.25 };
-const SHOULDER_TOL = 0.06;    // how far each shoulder may be from the photo's shoulder, in picture heights
+const SHOULDER_TOL = 0.09;    // how far each shoulder may be from the photo's shoulder, in picture heights
 const FACE_LOST_MS = 500;     // how long without a face before giving up on it
 const HOLD_MS = 1200;         // the face must stay on the frame this long, then the picture is taken
 const REPEAT_MS = 3000;       // still on the frame after a picture: start counting for the next one this much later
 const MAX_PHOTOS = 30;        // stop after this many photos (phone memory)
+const NEAR_OFF = 2;           // "nearly there": nothing is further off than this many times its allowed error
+const SIZE_MIN = 0.6, SIZE_MAX = 1.4, SIZE_STEP = 0.1;   // how much smaller / bigger the frame can be made
 const STILL_WAIT_MS = 4000;   // give up on the sharper still picture after this long and keep the screen picture
 // The face finder reads about this many degrees for a face shot from eye level (the average of
 // the front-facing example photos). Only used to place the phone in the side-view picture. TEMPORARY.
@@ -207,25 +217,54 @@ let shotAt = 0;          // when the last automatic picture was taken
 let rearmed = true;      // false right after an automatic picture, until the face leaves the frame once
 let worst = null;        // the mark that is furthest off now (it stays until that one is fixed)
 
-// ---- Mirror: the same composition, facing the other way ----
+// ---- The frame that is really used: the photo's frame, resized and / or mirrored ----
+const movePts = (o, f) => o && Object.fromEntries(Object.entries(o).map(([k, p]) => [k, f(p)]));
+// Mirror: the same composition, facing the other way.
 const flipX = ([x, y]) => [1 - x, y];
-const flipPts = (o) => o && Object.fromEntries(Object.entries(o).map(([k, p]) => [k, flipX(p)]));
 function mirrorFrame(f) {
   if (f.body) {
     const j = f.joints.map(flipX);       // nose, then left / right pairs: each pair swaps
-    return { ...f, joints: [j[0], j[2], j[1], j[4], j[3], j[6], j[5], j[8], j[7]], outline: f.outline.map(flipX), face: flipPts(f.face) };
+    return { ...f, joints: [j[0], j[2], j[1], j[4], j[3], j[6], j[5], j[8], j[7]], outline: f.outline.map(flipX), face: movePts(f.face, flipX) };
   }
   const a = f.axes, u = f.upper;
-  return { ...f, pts: flipPts(f.pts), axes: [a[0], -a[1], -a[2], -a[3], a[4], a[5], -a[6], a[7], a[8]],
-    upper: u && { shoulders: [flipX(u.shoulders[1]), flipX(u.shoulders[0])], outline: u.outline.map(flipX) } };
+  return { ...f, pts: movePts(f.pts, flipX), axes: [a[0], -a[1], -a[2], -a[3], a[4], a[5], -a[6], a[7], a[8]],
+    upper: u && { ...u, shoulders: [flipX(u.shoulders[1]), flipX(u.shoulders[0])], outline: u.outline.map(flipX) } };
+}
+// Size: the frame made k times as big around its own middle, so the person has to be shot from
+// closer (k > 1) or from further away (k < 1). A full-body frame is also pushed back inside the
+// picture; null when it has become too big to fit.
+function scaleFrame(f, k) {
+  const ref = f.body ? f.joints : KEY.map((i) => f.pts[i]);
+  const cx = ref.reduce((a, p) => a + p[0], 0) / ref.length, cy = ref.reduce((a, p) => a + p[1], 0) / ref.length;
+  let dx = 0, dy = 0;
+  const z = ([x, y]) => [cx + (x - cx) * k + dx, cy + (y - cy) * k + dy];
+  if (f.body) {
+    const o = f.outline.map(z), xs = o.map((p) => p[0]), ys = o.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    if (x1 - x0 > 0.97 || y1 - y0 > 0.97) return null;
+    dx = x0 < 0.015 ? 0.015 - x0 : x1 > 0.985 ? 0.985 - x1 : 0;
+    dy = y0 < 0.015 ? 0.015 - y0 : y1 > 0.985 ? 0.985 - y1 : 0;
+    return { ...f, joints: f.joints.map(z), outline: f.outline.map(z), face: movePts(f.face, z) };
+  }
+  const u = f.upper;
+  return { ...f, pts: movePts(f.pts, z), upper: u && { ...u, shoulders: u.shoulders.map(z), outline: u.outline.map(z) } };
+}
+// Parts of an upper-body outline that run along the picture's border are not drawn. That is
+// decided on the photo's own outline, before it is resized.
+const onBorder = ([x, y]) => x < 0.012 || x > 0.988 || y > 0.988;
+function makeFrame(item, scale = item.scale) {
+  let f = item.frame;
+  if (f.upper && !f.upper.hide) f.upper.hide = f.upper.outline.map(onBorder);
+  if (scale !== 1) f = scaleFrame(f, scale);
+  return f && item.flip ? mirrorFrame(f) : f;
 }
 
 // ---- Composition picker: tap a photo and its composition becomes the frame ----
-// Every entry is { name, img, frame, button, flip }. The examples come first; photos the
+// Every entry is { name, img, frame, button, flip, scale }. The examples come first; photos the
 // user adds with "내 사진" are put in front of them.
 const items = [];
 function addItem(name, img, frame, atFront, cat) {
-  const item = { name, img, frame, cat, flip: false, mirror: null };
+  const item = { name, img, frame, cat, flip: false, scale: 1 };
   const b = document.createElement("button");
   b.className = "pick";
   const pic = document.createElement("img");
@@ -254,8 +293,7 @@ function showCat(cat) {
 document.querySelectorAll("#tabs .tab").forEach((t) => t.addEventListener("click", () => showCat(t.dataset.cat)));
 function choose(item) {
   current = item;
-  if (item.flip && !item.mirror) item.mirror = mirrorFrame(item.frame);
-  frameData = item.flip ? item.mirror : item.frame;
+  frameData = makeFrame(item);
   judge = frameData.body ? createBodyJudge(frameData.joints, BODY_TOL)
                          : createPoseJudge(KEY.map((k) => frameData.pts[k]), frameData.axes, TOL);
   judgeShoulders = frameData.upper ? createShoulderJudge(frameData.upper.shoulders, SHOULDER_TOL, TOL.hold) : null;
@@ -271,8 +309,20 @@ function choose(item) {
   item.button.classList.toggle("flip", item.flip);
   $("flipBtn").classList.toggle("on", item.flip);
   $("flipBtn").setAttribute("aria-pressed", item.flip);
+  $("sizeNow").textContent = "틀 " + Math.round(item.scale * 100) + "%";
 }
 $("flipBtn").addEventListener("click", () => { current.flip = !current.flip; choose(current); });
+// Frame size: － and ＋ change it one step, the number in the middle puts it back to the photo's own size.
+function resize(to) {
+  to = Math.round(Math.max(SIZE_MIN, Math.min(SIZE_MAX, to)) * 10) / 10;
+  if (to === current.scale) return;
+  if (!makeFrame(current, to)) { note("더 키우면 틀이 화면 밖으로 나가요.", 2500); return; }
+  current.scale = to;
+  choose(current);
+}
+$("sizeDown").addEventListener("click", () => resize(current.scale - SIZE_STEP));
+$("sizeUp").addEventListener("click", () => resize(current.scale + SIZE_STEP));
+$("sizeNow").addEventListener("click", () => resize(1));
 let faceNo = 0;            // face frames are stored in the order of examples/1.jpg ... 9.jpg
 PRESETS.forEach((p) => {
   const frame = p.body !== undefined ? { body: true, camH: p.camH, ...BODY_FRAMES[p.body] } : { ...FRAMES[faceNo], upper: UPPER[faceNo], axes: AXES[faceNo++] };
@@ -641,7 +691,7 @@ function showMarks(r, okS) {
     list = [["cX", r.okX, off.x], ["cY", r.okY, off.y], ["cH", r.okH, off.h],
       ["cP", r.okP || Math.abs(r.pitch) <= lim, Math.abs(r.pitch) / lim],
       ["cT", r.okP || r.turn <= lim, r.turn / lim]];
-    if (judgeShoulders) list.push(["cS", okS, bodyFinder ? judgeShoulders.off : undefined]);
+    if (judgeShoulders) list.push(["cS", okS, bodyFinder ? judgeShoulders.off : undefined]);   // 0 = no shoulders seen
   }
   // Keep pointing at the same one until it is fixed, then move to the worst one that is left.
   const bad = list.filter(([, ok, o]) => !ok && o !== undefined && !Number.isNaN(o));
@@ -651,7 +701,9 @@ function showMarks(r, okS) {
     $(id).classList.toggle("ok", !!ok);
     $(id).classList.toggle("worst", id === worst);
   }
-  return Object.fromEntries(list.map(([id, ok]) => [id, !!ok]));
+  // Nearly there: everything that is not met yet is at most NEAR_OFF times its allowed error away.
+  const near = !!r.off && list.every(([id, ok, o]) => ok || (o > 0 && o <= NEAR_OFF) || (id === "cS" && !bodyFinder));
+  return { near, ...Object.fromEntries(list.map(([id, ok]) => [id, !!ok])) };
 }
 
 function run(landmarker) {
@@ -710,6 +762,7 @@ function run(landmarker) {
     if (ready) { if (!okSince) { okSince = now; ding(); } } else okSince = 0;
     const hold = okSince ? Math.min(1, (now - okSince) / HOLD_MS) : 0;   // 0..1, how long it has been held
     stage.classList.toggle("ok", r.all);   // no words on the camera screen: green means it matches
+    $("shutter").classList.toggle("near", marks.near || r.all);   // green button: close enough to shoot by hand
     draw(outline, r, cw, ch, hold, arms);
     drawSide(r, marks.cP, worst === "cP");
     if (hold >= 1 && face && shoot(true)) {     // only on a frame where the face is really seen
@@ -727,11 +780,11 @@ function drawUpper(u, arms, r, cw, ch, color) {
   ctx.strokeStyle = ctx.fillStyle = color;
   ctx.lineWidth = 3;
   ctx.setLineDash([10, 9]);
-  const edge = ([x, y]) => x < 0.012 || x > 0.988 || y > 0.988;   // do not draw along the picture's border
+  const n = u.outline.length;
   ctx.beginPath();
   let pen = false;
-  [...u.outline, u.outline[0]].forEach((p) => {
-    if (edge(p)) { pen = false; return; }
+  [...u.outline, u.outline[0]].forEach((p, i) => {
+    if (u.hide[i % n]) { pen = false; return; }   // do not draw along the picture's border
     if (pen) ctx.lineTo(p[0] * cw, p[1] * ch); else ctx.moveTo(p[0] * cw, p[1] * ch);
     pen = true;
   });
