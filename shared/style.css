@@ -105,23 +105,22 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .viewer .vbar button { flex: 1; height: 48px; border-radius: 14px; border: 0; background: #2a2a2a; color: #fff; font-size: 16px; font-family: inherit; }
 .viewer .vbar button.primary { background: #ffd84d; color: #111; font-weight: 700; }
 
-/* ---- Sample A (v19): two groups of marks, shutter row, photo pile, side view, mirror ---- */
-/* Marks in two colours: yellow = the one holding the phone fixes it, blue = the one in the picture. */
-.guide { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
-.grp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.grp.cam { --who: #ffd84d; --glow: rgba(255, 216, 77, .4); }
-.grp.subj { --who: #6ec6ff; --glow: rgba(110, 198, 255, .4); }
-.grp .who { font-size: 11px; line-height: 1.2; font-weight: 700; color: var(--who); }
-.grp .chips { margin-top: 0; gap: 9px; }
-.grp .chip { font-size: 13px; line-height: 1.2; padding: 5px 9px; background: #1c1c1c; color: var(--who);
-  box-shadow: inset 0 0 0 1.5px var(--who); transition: transform .15s; }
-.grp .chip.ok { background: #1f7a44; color: #fff; box-shadow: none; }
-/* The one that is furthest off: big, filled, pulsing. */
-.grp .chip.worst { position: relative; z-index: 1; background: var(--who); color: #111; font-weight: 800;
-  transform: scale(1.28); animation: worst .9s ease-in-out infinite; }
-@keyframes worst { 0%, 100% { box-shadow: 0 0 0 0 var(--glow); } 50% { box-shadow: 0 0 0 6px var(--glow); } }
+/* ---- Sample A: the line under the camera picture, shutter row, photo pile, "조절" panel ---- */
+/* One line under the camera picture (v22): the side view on the left, and the ONE thing to fix now.
+   Yellow = the one holding the phone fixes it, blue = the one in the picture, green = everything is met. */
+.fixrow { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; margin-top: 8px; }
+.sideview { flex: 0 0 auto; width: 60px; height: 60px; border-radius: 12px; background: #1c1c1c; }
+.fix { flex: 1; min-width: 0; height: 60px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 12px; background: #1c1c1c; color: #999; white-space: nowrap; transition: background-color .15s; }
+.fix .who { font-size: 15px; font-weight: 700; }
+.fix .what { font-size: 16px; font-weight: 700; }
+.fix.cam, .fix.subj, .fix.ok { color: #111; }
+.fix.cam .what, .fix.subj .what, .fix.ok .what { font-size: 27px; font-weight: 800; }
+.fix.cam { background: #ffd84d; }
+.fix.subj { background: #6ec6ff; }
+.fix.ok { background: #3ddc84; }
 
-/* Photo pile, shutter, mirror button */
+/* Photo pile, shutter, "조절" button */
 .ctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; max-width: 420px; margin-top: 8px; }
 .ctrl .tool:first-child { justify-self: start; margin-left: 18px; }
 .ctrl .tool:last-child { justify-self: end; margin-right: 18px; }
@@ -144,21 +143,34 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .pile .box.pop { animation: pop .3s ease-out; }
 @keyframes pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 
-/* Small side-view picture of the phone height, in a corner of the camera picture */
-.stage canvas.sideview { inset: 8px auto auto 8px; width: 78px; height: 78px; border-radius: 12px; background: rgba(0, 0, 0, .5); pointer-events: none; }
-
 /* Smaller example photos so the shutter row fits; a mirrored composition shows a mirrored photo */
 .picker.slim .pick img, .picker.slim .pick.add .plus { width: 54px; height: 72px; }
 .pick.flip img { transform: scaleX(-1); }
 .viewer .vmeta { text-align: center; font-size: 12px; color: #aaa; min-height: 18px; }
 
-/* Sample A (v20): frame size control on the camera picture; green shutter when nearly matched */
-.sizer { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; border-radius: 99px; background: rgba(0, 0, 0, .55); }
-.sizer button { height: 36px; min-width: 36px; padding: 0 4px; border: 0; background: none; color: #fff; font-size: 19px; font-family: inherit; }
-.sizer #sizeNow { min-width: 54px; font-size: 12px; }
+/* Sample A (v20): green shutter when nearly matched */
 .shutter.near { border-color: #3ddc84; }
 .shutter.near::after { background: #3ddc84; }
 
-/* Sample A (v21): zoom bar on the camera picture, bottom middle (the frame size control moved to the top right) */
+/* Sample A (v22): the "조절" panel with the frame size and the mirror switch. It opens over the
+   tabs and the example photos, so the camera picture and the line under it stay in view. */
+.pickwrap { position: relative; }
+.adjust { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  padding: 0 10px; background: #111; }
+.adjust .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 400px; width: 100%; margin: 0 auto; }
+.adjust .lab { font-size: 15px; color: #ddd; }
+.sizer { display: flex; align-items: center; border-radius: 99px; background: #222; border: 1px solid #555; }
+.sizer button { height: 38px; min-width: 46px; padding: 0 4px; border: 0; background: none; color: #fff; font-size: 20px; font-family: inherit; }
+.sizer #sizeNow { min-width: 58px; font-size: 14px; }
+.switch { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; min-width: 112px; padding: 0 14px;
+  border-radius: 99px; border: 1px solid #555; background: #222; color: #ddd; font-size: 14px; font-family: inherit; }
+.switch.on { background: #ffd84d; border-color: #ffd84d; color: #111; font-weight: 700; }
+.adjust .done { align-self: center; height: 30px; padding: 0 22px; border-radius: 99px; border: 1px solid #555; background: none;
+  color: #ddd; font-size: 13.5px; font-family: inherit; }
+/* A dot on the "조절" button: this composition's frame has been resized or mirrored. */
+.tool.changed .box::after { content: ""; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%;
+  background: #ffd84d; box-shadow: 0 0 0 2px #111; }
+
+/* Sample A (v21): zoom bar on the camera picture, bottom middle */
 .stage .zoombar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); margin: 0; padding: 3px; background: rgba(0, 0, 0, .55); }
 .stage .zoombar button { min-width: 38px; height: 30px; color: #fff; }

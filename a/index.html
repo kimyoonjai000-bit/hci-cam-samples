@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>샘플 A — 찍어 주는 사람용 (화면 안내)</title>
-<!-- "?v=21": when a file in shared/ changes, raise this number here and in the imports below,
+<!-- "?v=22": when a file in shared/ changes, raise this number here and in the imports below,
      so a phone never mixes this page with an older copy of that file it kept. -->
-<link rel="stylesheet" href="../shared/style.css?v=21">
+<link rel="stylesheet" href="../shared/style.css?v=22">
 <script src="../shared/inapp.js"></script>
 </head>
-<body style="--reserve: 310px">
+<body style="--reserve: 322px">
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 A · v21</span>
+  <span class="tag">샘플 A · v22</span>
   <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
@@ -22,12 +22,12 @@
     <li><b>카메라 켜기</b>를 누르고, 카메라 사용을 <b>허용</b>해요.</li>
     <li>화면 아래에서 <b>상반신 / 전신</b>을 고르고, <b>구도 예시 사진</b> 중 하나를 눌러요. 그 사진의 구도가 화면에 <b>얼굴 틀</b>로 나타나요.</li>
     <li>따라 찍고 싶은 사진이 따로 있으면 <b>＋ 내 사진</b>을 눌러 골라요. 그 사진 속 얼굴과 몸의 위치·크기·각도가 틀이 돼요. <b>고른 사진은 이 폰에서만 보이고 다른 사람은 볼 수 없어요.</b></li>
-    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. <b>전신 구도</b>는 머리부터 발끝까지 몸 윤곽에 맞추고, 상반신 구도는 <b>어깨선</b>도 함께 맞춰요. 틀이 너무 크거나 작으면 화면 오른쪽 위의 <b>－ ＋</b>로 <b>틀 크기</b>를 바꿔요. 작게 하면 더 멀리서, 크게 하면 더 가까이서 찍게 돼요.</li>
+    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. <b>전신 구도</b>는 머리부터 발끝까지 몸 윤곽에 맞추고, 상반신 구도는 <b>어깨선</b>도 함께 맞춰요. 틀이 너무 크거나 작으면 동그란 버튼 오른쪽의 <b>조절</b>을 눌러 <b>틀 크기</b>를 바꿔요. 작게 하면 더 멀리서, 크게 하면 더 가까이서 찍게 돼요.</li>
     <li>카메라 화면 아래쪽의 <b>.5 / 1× / 2 / 3</b>을 누르면 카메라 앱처럼 <b>줌</b>이 바뀌어요. (.5는 넓게 찍는 렌즈가 있는 폰에서만 보여요.)</li>
-    <li>화면 아래 표시는 두 가지 색이에요. <b style="color:#ffd84d">노란색</b>은 <b>찍는 사람</b>이 폰을 움직여 맞추는 것(좌우·높이·거리·각도), <b style="color:#6ec6ff">파란색</b>은 <b>찍히는 사람</b>이 맞추는 것(고개·어깨·자세)이에요. <b>가장 많이 어긋난 하나</b>가 크게 표시되니 그것부터 맞춰요.</li>
-    <li>화면 왼쪽 위의 작은 그림은 <b>옆에서 본 모습</b>이에요. <b>흰 폰</b>은 찍어야 하는 높이, <b style="color:#ffd84d">노란 폰</b>은 지금 내 폰이에요.</li>
+    <li>카메라 화면 바로 아래에 <b>지금 고칠 것 하나</b>가 크게 나와요. <b style="color:#ffd84d">노란색</b>이면 <b>찍는 사람</b>이 폰을 움직여 맞추는 것(좌우·높이·거리·각도), <b style="color:#6ec6ff">파란색</b>이면 <b>찍히는 사람</b>이 맞추는 것(고개·어깨·자세)이에요. 하나를 맞추면 다음 것이 나오고, 다 맞으면 <b style="color:#3ddc84">초록색</b>이 돼요.</li>
+    <li>그 왼쪽의 작은 그림은 <b>옆에서 본 모습</b>이에요. <b>흰 폰</b>은 찍어야 하는 높이, <b style="color:#ffd84d">노란 폰</b>은 지금 내 폰이에요.</li>
     <li>다 맞으면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 자동으로 찍혀요. 화면이 넘어가지 않으니 <b>이어서 계속</b> 찍을 수 있어요. 가운데 <b>동그란 버튼</b>을 누르면 맞지 않아도 바로 찍혀요. 버튼이 <b style="color:#3ddc84">초록색</b>이면 거의 맞은 거라, 그때 눌러도 돼요.</li>
-    <li>반대쪽을 보는 구도로 찍고 싶으면 <b>좌우 반전</b>을 눌러요.</li>
+    <li>반대쪽을 보는 구도로 찍고 싶으면 <b>조절</b>을 누르고 <b>좌우 반전</b>을 눌러요.</li>
     <li>찍은 사진은 왼쪽 아래에 쌓여요. 누르면 크게 보고, 넘겨 보고, <b>저장·공유·삭제</b>할 수 있어요.</li>
   </ol>
   <div class="note"><b>찍어 줄 사람이 옆에 없다면</b><br>① 거울 앞에 서서 거울 속 내 얼굴을 비추거나<br>② 다른 화면(노트북, TV)에 띄운 인물 사진을 비춰도 똑같이 동작해요.</div>
@@ -42,36 +42,18 @@
     <!-- playsinline + muted are required for inline video on iPhone Safari -->
     <video id="video" autoplay playsinline muted></video>
     <canvas id="overlay"></canvas>
-    <!-- seen from the side: how high the phone should be (white) and where it is now (yellow) -->
-    <canvas id="side" class="sideview" aria-label="옆에서 본 폰 높이"></canvas>
-    <!-- make the frame smaller or bigger = shoot from further away or from closer -->
-    <!-- lenses and zoom, like the camera app: .5 / 1x / 2 / 3 -->
+    <!-- The camera picture carries only the frame and the zoom (.5 / 1x / 2 / 3), like the camera app. -->
     <div id="zoomBar" class="zoombar"></div>
-    <div class="sizer">
-      <button id="sizeDown" aria-label="틀 작게">－</button>
-      <button id="sizeNow" aria-label="틀 크기 원래대로">틀 100%</button>
-      <button id="sizeUp" aria-label="틀 크게">＋</button>
-    </div>
     <div id="flash" class="flash"></div>
   </div>
-  <!-- Marks. Yellow group: the one holding the phone fixes these. Blue group: the one in the picture. -->
-  <div class="guide">
-    <div class="grp cam">
-      <span class="who">찍는 사람</span>
-      <div class="chips">
-        <span id="cX" class="chip">좌우</span>
-        <span id="cY" class="chip">높이</span>
-        <span id="cH" class="chip">거리</span>
-        <span id="cP" class="chip">각도</span>
-      </div>
-    </div>
-    <div class="grp subj">
-      <span class="who">찍히는 사람</span>
-      <div class="chips">
-        <span id="cT" class="chip">고개</span>
-        <span id="cS" class="chip" hidden>어깨</span>
-        <span id="cB" class="chip" hidden>자세</span>
-      </div>
+  <!-- One line under the camera picture: the side view, and the ONE thing to fix now.
+       Yellow = the one holding the phone fixes it, blue = the one in the picture, green = all met. -->
+  <div class="fixrow">
+    <!-- seen from the side: how high the phone should be (white) and where it is now (yellow) -->
+    <canvas id="side" class="sideview" aria-label="옆에서 본 폰 높이"></canvas>
+    <div id="fix" class="fix">
+      <span id="fixWho" class="who"></span>
+      <b id="fixWhat" class="what">사람을 찾는 중</b>
     </div>
   </div>
   <div class="ctrl">
@@ -80,23 +62,47 @@
       <span>찍은 사진</span>
     </button>
     <button id="shutter" class="shutter" aria-label="지금 찍기"></button>
-    <button id="flipBtn" class="tool" aria-pressed="false">
+    <!-- opens the panel with the frame size and the mirror switch -->
+    <button id="adjustBtn" class="tool" aria-expanded="false" aria-controls="adjust">
       <span class="box">
-        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-          <path d="M13 2v22" stroke-dasharray="3 3"/><path d="M10 6v14H3z"/><path d="M16 6v14h7z" fill="currentColor"/>
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 8h18M4 18h18"/><circle cx="16" cy="8" r="3" fill="currentColor"/><circle cx="10" cy="18" r="3" fill="currentColor"/>
         </svg>
       </span>
-      <span>좌우 반전</span>
+      <span>조절</span>
     </button>
   </div>
   <div class="picker slim">
-    <div id="tabs" class="tabs">
-      <button class="tab" data-cat="upper">상반신</button>
-      <button class="tab" data-cat="full">전신</button>
-      <button class="tab" data-cat="mine">내 사진</button>
-    </div>
-    <div id="picks" class="picker-row">
-      <button id="addPhoto" class="pick add"><span class="plus">＋</span><span>내 사진</span></button>
+    <div class="pickwrap">
+      <div id="tabs" class="tabs">
+        <button class="tab" data-cat="upper">상반신</button>
+        <button class="tab" data-cat="full">전신</button>
+        <button class="tab" data-cat="mine">내 사진</button>
+      </div>
+      <div id="picks" class="picker-row">
+        <button id="addPhoto" class="pick add"><span class="plus">＋</span><span>내 사진</span></button>
+      </div>
+      <!-- "조절" panel: shown over the example photos while it is open -->
+      <div id="adjust" class="adjust" hidden>
+        <div class="row">
+          <span class="lab">틀 크기</span>
+          <div class="sizer">
+            <button id="sizeDown" aria-label="틀 작게">－</button>
+            <button id="sizeNow" aria-label="틀 크기 원래대로">100%</button>
+            <button id="sizeUp" aria-label="틀 크게">＋</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="lab">좌우 반전</span>
+          <button id="flipBtn" class="switch" aria-pressed="false">
+            <svg width="22" height="22" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 2v22" stroke-dasharray="3 3"/><path d="M10 6v14H3z"/><path d="M16 6v14h7z" fill="currentColor"/>
+            </svg>
+            <span id="flipNow">꺼짐</span>
+          </button>
+        </div>
+        <button id="adjustClose" class="done">닫기</button>
+      </div>
     </div>
     <input id="photoFile" type="file" accept="image/*" hidden>
     <div id="noticeLine" class="small" style="text-align:center;font-size:11px;margin-top:2px;min-height:17px"></div>
@@ -128,14 +134,14 @@ setTimeout(function () {
 }, 10000);
 </script>
 <script type="module">
-import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge, pitchOfAxes } from "../shared/judge.js?v=21";
+import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge, pitchOfAxes } from "../shared/judge.js?v=22";
 import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
 import { grabFrame } from "../shared/photo.js";
 import { unlockSound, ding, click } from "../shared/sound.js";
 import { playDemo } from "../shared/demo.js";
 import { drawFeatureFrame, headFromFace } from "../shared/facedraw.js";
 import { CONTOURS, KEY, FRAMES, AXES } from "./examples/frames.js";
-import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js?v=21";
+import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js?v=22";
 import { BODY_FRAMES } from "./examples/bodyframes.js";
 import { UPPER } from "./examples/upperframes.js";
 
@@ -221,6 +227,10 @@ let okSince = 0;         // when the face landed on the frame (0 = it is not on 
 let shotAt = 0;          // when the last automatic picture was taken
 let rearmed = true;      // false right after an automatic picture, until the face leaves the frame once
 let worst = null;        // the mark that is furthest off now (it stays until that one is fixed)
+// The marks: who fixes each one, and its name. cam = the one holding the phone, subj = the one in the picture.
+const MARKS = { cX: ["cam", "좌우"], cY: ["cam", "높이"], cH: ["cam", "거리"], cP: ["cam", "각도"],
+                cT: ["subj", "고개"], cS: ["subj", "어깨"], cB: ["subj", "자세"] };
+const WHO = { cam: "찍는 사람 ·", subj: "찍히는 사람 ·" };
 
 // ---- The frame that is really used: the photo's frame, resized and / or mirrored ----
 const movePts = (o, f) => o && Object.fromEntries(Object.entries(o).map(([k, p]) => [k, f(p)]));
@@ -302,10 +312,6 @@ function choose(item) {
   judge = frameData.body ? createBodyJudge(frameData.joints, BODY_TOL)
                          : createPoseJudge(KEY.map((k) => frameData.pts[k]), frameData.axes, TOL);
   judgeShoulders = frameData.upper ? createShoulderJudge(frameData.upper.shoulders, SHOULDER_TOL, TOL.hold) : null;
-  // Which marks this composition has: a face frame has 각도 + 고개 (+ 어깨), a full-body frame has 자세.
-  $("cP").hidden = $("cT").hidden = !!frameData.body;
-  $("cB").hidden = !frameData.body;
-  $("cS").hidden = !frameData.upper;
   if (live) loadBodyFinder();
   okSince = 0;
   rearmed = true;
@@ -314,9 +320,20 @@ function choose(item) {
   item.button.classList.toggle("flip", item.flip);
   $("flipBtn").classList.toggle("on", item.flip);
   $("flipBtn").setAttribute("aria-pressed", item.flip);
-  $("sizeNow").textContent = "틀 " + Math.round(item.scale * 100) + "%";
+  $("flipNow").textContent = item.flip ? "켜짐" : "꺼짐";
+  $("sizeNow").textContent = Math.round(item.scale * 100) + "%";
+  $("adjustBtn").classList.toggle("changed", item.flip || item.scale !== 1);   // a dot: this frame is not as the photo has it
 }
 $("flipBtn").addEventListener("click", () => { current.flip = !current.flip; choose(current); });
+// "조절": the frame size and the mirror switch open over the example photos, and close again
+// with the same button or with 닫기.
+function showAdjust(open) {
+  $("adjust").hidden = !open;
+  $("adjustBtn").classList.toggle("on", open);
+  $("adjustBtn").setAttribute("aria-expanded", open);
+}
+$("adjustBtn").addEventListener("click", () => showAdjust($("adjust").hidden));
+$("adjustClose").addEventListener("click", () => showAdjust(false));
 // Frame size: － and ＋ change it one step, the number in the middle puts it back to the photo's own size.
 function resize(to) {
   to = Math.round(Math.max(SIZE_MIN, Math.min(SIZE_MAX, to)) * 10) / 10;
@@ -778,7 +795,18 @@ window.addEventListener("beforeunload", (e) => {
 
 // ---- Marks: which are met, and the ONE that is furthest off ----
 // Yellow ones (좌우, 높이, 거리, 각도) are fixed by moving the phone. Blue ones (고개, 어깨, 자세)
-// are fixed by the person in the picture. No words or arrows: the worst one is just shown big.
+// are fixed by the person in the picture. Only the worst one is shown, big, under the camera
+// picture: who fixes it and what it is. No direction words or arrows.
+let fixShown = "";
+function showFix(r) {
+  const state = r.all ? "ok" : worst ? worst : r.off ? "wait" : "none";
+  if (state === fixShown) return;
+  fixShown = state;
+  const who = MARKS[state] ? MARKS[state][0] : "";
+  $("fix").className = "fix" + (who ? " " + who : state === "ok" ? " ok" : "");
+  $("fixWho").textContent = who ? WHO[who] : "";
+  $("fixWhat").textContent = who ? MARKS[state][1] : { ok: "맞았어요", wait: "맞추는 중", none: "사람을 찾는 중" }[state];
+}
 function showMarks(r, okS) {
   const off = r.off || {};
   let list;
@@ -797,10 +825,7 @@ function showMarks(r, okS) {
   const bad = list.filter(([, ok, o]) => !ok && o !== undefined && !Number.isNaN(o));
   if (!r.off) worst = null;                           // nobody in view: nothing to compare
   else if (!bad.some(([id]) => id === worst)) worst = bad.length ? bad.sort((a, b) => b[2] - a[2])[0][0] : null;
-  for (const [id, ok] of list) {
-    $(id).classList.toggle("ok", !!ok);
-    $(id).classList.toggle("worst", id === worst);
-  }
+  showFix(r);
   // Nearly there: everything that is not met yet is at most NEAR_OFF times its allowed error away.
   const near = !!r.off && list.every(([id, ok, o]) => ok || (o > 0 && o <= NEAR_OFF) || (id === "cS" && !bodyFinder));
   return { near, ...Object.fromEntries(list.map(([id, ok]) => [id, !!ok])) };
