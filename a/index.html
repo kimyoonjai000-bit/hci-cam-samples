@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>샘플 A — 찍어 주는 사람용 (화면 안내)</title>
-<link rel="stylesheet" href="../shared/style.css">
+<!-- "?v=19": when a file in shared/ changes, raise this number here and in the imports below,
+     so a phone never mixes this page with an older copy of that file it kept. -->
+<link rel="stylesheet" href="../shared/style.css?v=19">
 <script src="../shared/inapp.js"></script>
 </head>
-<body style="--reserve: 295px">
+<body style="--reserve: 310px">
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 A · v18</span>
+  <span class="tag">샘플 A · v19</span>
   <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
@@ -20,31 +22,65 @@
     <li><b>카메라 켜기</b>를 누르고, 카메라 사용을 <b>허용</b>해요.</li>
     <li>화면 아래에서 <b>상반신 / 전신</b>을 고르고, <b>구도 예시 사진</b> 중 하나를 눌러요. 그 사진의 구도가 화면에 <b>얼굴 틀</b>로 나타나요.</li>
     <li>따라 찍고 싶은 사진이 따로 있으면 <b>＋ 내 사진</b>을 눌러 골라요. 그 사진 속 얼굴과 몸의 위치·크기·각도가 틀이 돼요. <b>고른 사진은 이 폰에서만 보이고 다른 사람은 볼 수 없어요.</b></li>
-    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. 틀은 예시 사진 속 얼굴을 그대로 따라 그린 선이에요. <b>전신 구도</b>는 몸의 윤곽과 얼굴이 함께 틀로 나오니, 머리부터 발끝까지 윤곽에 맞춰요. 상반신 구도는 <b>어깨선</b>도 함께 맞춰요.</li>
-    <li>겹치면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 초록색 테두리가 한 바퀴 차면서 자동으로 찍혀요.</li>
+    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. <b>전신 구도</b>는 머리부터 발끝까지 몸 윤곽에 맞추고, 상반신 구도는 <b>어깨선</b>도 함께 맞춰요.</li>
+    <li>화면 아래 표시는 두 가지 색이에요. <b style="color:#ffd84d">노란색</b>은 <b>찍는 사람</b>이 폰을 움직여 맞추는 것(좌우·높이·거리·각도), <b style="color:#6ec6ff">파란색</b>은 <b>찍히는 사람</b>이 맞추는 것(고개·어깨·자세)이에요. <b>가장 많이 어긋난 하나</b>가 크게 표시되니 그것부터 맞춰요.</li>
+    <li>화면 왼쪽 위의 작은 그림은 <b>옆에서 본 모습</b>이에요. <b>흰 폰</b>은 찍어야 하는 높이, <b style="color:#ffd84d">노란 폰</b>은 지금 내 폰이에요.</li>
+    <li>다 맞으면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 자동으로 찍혀요. 화면이 넘어가지 않으니 <b>이어서 계속</b> 찍을 수 있어요. 가운데 <b>동그란 버튼</b>을 누르면 맞지 않아도 바로 찍혀요.</li>
+    <li>반대쪽을 보는 구도로 찍고 싶으면 <b>좌우 반전</b>을 눌러요.</li>
+    <li>찍은 사진은 왼쪽 아래에 쌓여요. 누르면 크게 보고, 넘겨 보고, <b>저장·공유·삭제</b>할 수 있어요.</li>
   </ol>
   <div class="note"><b>찍어 줄 사람이 옆에 없다면</b><br>① 거울 앞에 서서 거울 속 내 얼굴을 비추거나<br>② 다른 화면(노트북, TV)에 띄운 인물 사진을 비춰도 똑같이 동작해요.</div>
   <button id="go" class="btn" disabled>불러오는 중…</button>
   <div id="err" class="err" hidden></div>
-  <p class="small">카메라 화면은 이 폰 안에서만 처리되고 어디로도 전송되지 않아요.<br>찍은 사진은 이 화면에만 보이고 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.<br>구도 예시 사진은 AI로 만든 가상 인물이에요(실제 사람 아님).</p>
+  <p class="small">카메라 화면은 이 폰 안에서만 처리되고 어디로도 전송되지 않아요.<br>찍은 사진은 이 폰 안에만 있어요. <b>저장</b>을 눌러야 갤러리에 저장되고, 페이지를 닫으면 사라져요.<br>구도 예시 사진은 AI로 만든 가상 인물이에요(실제 사람 아님).</p>
 </div>
 
-<!-- 2) Live screen -->
+<!-- 2) Live screen: the person stays here while shooting, there is no separate result screen -->
 <div id="app" hidden>
   <div id="stage" class="stage">
     <!-- playsinline + muted are required for inline video on iPhone Safari -->
     <video id="video" autoplay playsinline muted></video>
     <canvas id="overlay"></canvas>
+    <!-- seen from the side: how high the phone should be (white) and where it is now (yellow) -->
+    <canvas id="side" class="sideview" aria-label="옆에서 본 폰 높이"></canvas>
     <div id="flash" class="flash"></div>
   </div>
-  <div class="chips">
-    <span id="cX" class="chip">좌우</span>
-    <span id="cY" class="chip">높이</span>
-    <span id="cH" class="chip">거리</span>
-    <span id="cP" class="chip">각도</span>
-    <span id="cS" class="chip" hidden>어깨</span>
+  <!-- Marks. Yellow group: the one holding the phone fixes these. Blue group: the one in the picture. -->
+  <div class="guide">
+    <div class="grp cam">
+      <span class="who">찍는 사람</span>
+      <div class="chips">
+        <span id="cX" class="chip">좌우</span>
+        <span id="cY" class="chip">높이</span>
+        <span id="cH" class="chip">거리</span>
+        <span id="cP" class="chip">각도</span>
+      </div>
+    </div>
+    <div class="grp subj">
+      <span class="who">찍히는 사람</span>
+      <div class="chips">
+        <span id="cT" class="chip">고개</span>
+        <span id="cS" class="chip" hidden>어깨</span>
+        <span id="cB" class="chip" hidden>자세</span>
+      </div>
+    </div>
   </div>
-  <div class="picker">
+  <div class="ctrl">
+    <button id="pile" class="tool pile" aria-label="찍은 사진 보기">
+      <span id="pileBox" class="box"><b id="pileCount" class="n" hidden>0</b></span>
+      <span>찍은 사진</span>
+    </button>
+    <button id="shutter" class="shutter" aria-label="지금 찍기"></button>
+    <button id="flipBtn" class="tool" aria-pressed="false">
+      <span class="box">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 2v22" stroke-dasharray="3 3"/><path d="M10 6v14H3z"/><path d="M16 6v14h7z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span>좌우 반전</span>
+    </button>
+  </div>
+  <div class="picker slim">
     <div id="tabs" class="tabs">
       <button class="tab" data-cat="upper">상반신</button>
       <button class="tab" data-cat="full">전신</button>
@@ -54,16 +90,23 @@
       <button id="addPhoto" class="pick add"><span class="plus">＋</span><span>내 사진</span></button>
     </div>
     <input id="photoFile" type="file" accept="image/*" hidden>
-    <div id="noticeLine" class="small" style="text-align:center;font-size:11px;margin-top:2px"></div>
+    <div id="noticeLine" class="small" style="text-align:center;font-size:11px;margin-top:2px;min-height:17px"></div>
   </div>
 </div>
 
-<!-- 3) Result screen -->
-<div id="result" hidden>
-  <div id="pic" class="pic"></div>
-  <div class="verdict">✔ 틀에 맞아서 자동으로 찍혔어요</div>
-  <p class="small">이 사진은 갤러리에 저장되지 않아요. 페이지를 닫으면 사라져요.</p>
-  <button id="again" class="btn">다시 찍기</button>
+<!-- 3) Photo viewer: opens over the live screen when the photo pile is tapped -->
+<div id="viewer" class="viewer" hidden>
+  <div id="viewerCount" class="vcount"></div>
+  <div id="viewerMeta" class="vmeta"></div>
+  <div id="viewerLoad" class="vload"></div>
+  <div class="vimg"><img id="viewerImg" alt=""></div>
+  <div id="viewerNote" class="vnote"></div>
+  <div class="vbar">
+    <button id="closeBtn">닫기</button>
+    <button id="delBtn">삭제</button>
+    <button id="shareBtn">공유</button>
+    <button id="saveBtn" class="primary">저장</button>
+  </div>
 </div>
 
 <script>
@@ -76,14 +119,14 @@ setTimeout(function () {
 }, 10000);
 </script>
 <script type="module">
-import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge } from "../shared/judge.js";
+import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge, pitchOfAxes } from "../shared/judge.js?v=19";
 import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
 import { grabFrame } from "../shared/photo.js";
 import { unlockSound, ding, click } from "../shared/sound.js";
 import { playDemo } from "../shared/demo.js";
 import { drawFeatureFrame, headFromFace } from "../shared/facedraw.js";
 import { CONTOURS, KEY, FRAMES, AXES } from "./examples/frames.js";
-import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js";
+import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js?v=19";
 import { BODY_FRAMES } from "./examples/bodyframes.js";
 import { UPPER } from "./examples/upperframes.js";
 
@@ -94,12 +137,14 @@ playDemo(document.getElementById("demo"), "a");
 // FRAMES[i] holds where that photo's eyes, eyebrows, nose, lips and face outline really are,
 // measured from the photo beforehand. That is drawn as the frame, and the face in the camera
 // has to land on it.
+// camH (full-body photos only): how high the phone was, as a part of the person's height
+// (1 = top of the head). Judged by eye from each photo, for the small side-view picture. TEMPORARY.
 const PRESETS = [
   { name: "정면 가운데",     img: "examples/1.jpg" },
-  { name: "전신 정면",       img: "examples/b1.jpg", body: 0 },
-  { name: "전신 옆 여백",    img: "examples/b4.jpg", body: 3 },
-  { name: "전신 위에서",     img: "examples/b2.jpg", body: 1 },
-  { name: "전신 앉아서",     img: "examples/b3.jpg", body: 2 },
+  { name: "전신 정면",       img: "examples/b1.jpg", body: 0, camH: 0.6 },
+  { name: "전신 옆 여백",    img: "examples/b4.jpg", body: 3, camH: 0.6 },
+  { name: "전신 위에서",     img: "examples/b2.jpg", body: 1, camH: 1.3 },
+  { name: "전신 앉아서",     img: "examples/b3.jpg", body: 2, camH: 0.4 },
   { name: "위에서 살짝",     img: "examples/2.jpg" },
   { name: "대각선 45도(우)", img: "examples/3.jpg" },
   { name: "대각선 45도(좌)", img: "examples/4.jpg" },
@@ -122,31 +167,65 @@ const BODY_TOL = { tolX: 0.04, tolY: 0.035, tolSize: 0.08, tolShape: 0.07, hold:
 const SHOULDER_TOL = 0.06;    // how far each shoulder may be from the photo's shoulder, in picture heights
 const FACE_LOST_MS = 500;     // how long without a face before giving up on it
 const HOLD_MS = 1200;         // the face must stay on the frame this long, then the picture is taken
+const REPEAT_MS = 3000;       // still on the frame after a picture: start counting for the next one this much later
+const MAX_PHOTOS = 30;        // stop after this many photos (phone memory)
+const STILL_WAIT_MS = 4000;   // give up on the sharper still picture after this long and keep the screen picture
+// The face finder reads about this many degrees for a face shot from eye level (the average of
+// the front-facing example photos). Only used to place the phone in the side-view picture. TEMPORARY.
+const PITCH_LEVEL = 13;
+const SIDE_GAIN = 2.5;        // angles are drawn this much bigger in the side view, so a small difference shows
+const CAM = "#ffd84d", SUBJ = "#6ec6ff", GREEN = "#3ddc84";   // the phone holder's colour, the pictured person's colour
+// "?hq=0" at the end of the address switches the sharper still picture off (for troubleshooting).
+const HQ_ON = !/[?&]hq=0/.test(location.search);
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"), canvas = $("overlay"), stage = $("stage"), ctx = canvas.getContext("2d");
 let frameData = null, judge = null, judgeShoulders = null;
-let paused = false;      // true while the result screen is showing
+let current = null;      // the composition chosen now
+let paused = false;      // true while the photo viewer is showing
 let live = false;        // true once the camera is running
 let bodyFinder = null, bodyLoading = null;
+// A short message under the example photos. It goes away by itself after `ms`.
+let noteTimer = 0;
+function note(text, ms = 0) {
+  clearTimeout(noteTimer);
+  $("noticeLine").textContent = text;
+  if (ms) noteTimer = setTimeout(() => { $("noticeLine").textContent = ""; }, ms);
+}
 // The body finder is a second download (about 6 MB). It starts once the camera is running.
 // Until it is there, face frames work without the shoulder check.
 function loadBodyFinder() {
   if (bodyFinder || bodyLoading) return;
-  $("noticeLine").textContent = "몸 인식 준비 중… (처음 한 번만)";
-  bodyLoading = createBodyFinder("VIDEO").then((f) => { bodyFinder = f; $("noticeLine").textContent = ""; })
-    .catch(() => { $("noticeLine").textContent = "몸 인식을 준비하지 못했어요. 구도를 다시 누르면 한 번 더 시도해요."; })
+  note("몸 인식 준비 중… (처음 한 번만)");
+  bodyLoading = createBodyFinder("VIDEO").then((f) => { bodyFinder = f; note(""); })
+    .catch(() => { note("몸 인식을 준비하지 못했어요. 구도를 다시 누르면 한 번 더 시도해요."); })
     .finally(() => { bodyLoading = null; });
 }
 let measuring = false;   // true while a new photo is being measured: never shoot with the old frame then
 let okSince = 0;         // when the face landed on the frame (0 = it is not on it now)
+let shotAt = 0;          // when the last automatic picture was taken
+let rearmed = true;      // false right after an automatic picture, until the face leaves the frame once
+let worst = null;        // the mark that is furthest off now (it stays until that one is fixed)
+
+// ---- Mirror: the same composition, facing the other way ----
+const flipX = ([x, y]) => [1 - x, y];
+const flipPts = (o) => o && Object.fromEntries(Object.entries(o).map(([k, p]) => [k, flipX(p)]));
+function mirrorFrame(f) {
+  if (f.body) {
+    const j = f.joints.map(flipX);       // nose, then left / right pairs: each pair swaps
+    return { ...f, joints: [j[0], j[2], j[1], j[4], j[3], j[6], j[5], j[8], j[7]], outline: f.outline.map(flipX), face: flipPts(f.face) };
+  }
+  const a = f.axes, u = f.upper;
+  return { ...f, pts: flipPts(f.pts), axes: [a[0], -a[1], -a[2], -a[3], a[4], a[5], -a[6], a[7], a[8]],
+    upper: u && { shoulders: [flipX(u.shoulders[1]), flipX(u.shoulders[0])], outline: u.outline.map(flipX) } };
+}
 
 // ---- Composition picker: tap a photo and its composition becomes the frame ----
-// Every entry is { name, img, frame, button }. The nine examples come first; photos the
+// Every entry is { name, img, frame, button, flip }. The examples come first; photos the
 // user adds with "내 사진" are put in front of them.
 const items = [];
 function addItem(name, img, frame, atFront, cat) {
-  const item = { name, img, frame, cat };
+  const item = { name, img, frame, cat, flip: false, mirror: null };
   const b = document.createElement("button");
   b.className = "pick";
   const pic = document.createElement("img");
@@ -174,19 +253,29 @@ function showCat(cat) {
 }
 document.querySelectorAll("#tabs .tab").forEach((t) => t.addEventListener("click", () => showCat(t.dataset.cat)));
 function choose(item) {
-  frameData = item.frame;
+  current = item;
+  if (item.flip && !item.mirror) item.mirror = mirrorFrame(item.frame);
+  frameData = item.flip ? item.mirror : item.frame;
   judge = frameData.body ? createBodyJudge(frameData.joints, BODY_TOL)
                          : createPoseJudge(KEY.map((k) => frameData.pts[k]), frameData.axes, TOL);
   judgeShoulders = frameData.upper ? createShoulderJudge(frameData.upper.shoulders, SHOULDER_TOL, TOL.hold) : null;
-  $("cP").textContent = frameData.body ? "자세" : "각도";
+  // Which marks this composition has: a face frame has 각도 + 고개 (+ 어깨), a full-body frame has 자세.
+  $("cP").hidden = $("cT").hidden = !!frameData.body;
+  $("cB").hidden = !frameData.body;
   $("cS").hidden = !frameData.upper;
   if (live) loadBodyFinder();
   okSince = 0;
+  rearmed = true;
+  worst = null;
   items.forEach((it) => it.button.classList.toggle("on", it === item));
+  item.button.classList.toggle("flip", item.flip);
+  $("flipBtn").classList.toggle("on", item.flip);
+  $("flipBtn").setAttribute("aria-pressed", item.flip);
 }
+$("flipBtn").addEventListener("click", () => { current.flip = !current.flip; choose(current); });
 let faceNo = 0;            // face frames are stored in the order of examples/1.jpg ... 9.jpg
 PRESETS.forEach((p) => {
-  const frame = p.body !== undefined ? { body: true, ...BODY_FRAMES[p.body] } : { ...FRAMES[faceNo], upper: UPPER[faceNo], axes: AXES[faceNo++] };
+  const frame = p.body !== undefined ? { body: true, camH: p.camH, ...BODY_FRAMES[p.body] } : { ...FRAMES[faceNo], upper: UPPER[faceNo], axes: AXES[faceNo++] };
   addItem(p.name, p.img, frame, false, p.body !== undefined ? "full" : "upper");
 });
 choose(items[0]);
@@ -262,17 +351,17 @@ $("photoFile").addEventListener("change", async () => {
   const file = $("photoFile").files[0];
   $("photoFile").value = "";
   if (!file) return;
-  $("noticeLine").textContent = "사진 분석 중…";
+  note("사진 분석 중…");
   measuring = true;
   try {
     const got = await frameFromPhoto(file);
-    if (!got) { $("noticeLine").textContent = "이 사진에서 얼굴이나 전신을 찾지 못했어요. 얼굴이 크게 나오거나 발끝까지 다 나온 사진으로 해 주세요."; return; }
+    if (!got) { note("이 사진에서 얼굴이나 전신을 찾지 못했어요. 얼굴이 크게 나오거나 발끝까지 다 나온 사진으로 해 주세요."); return; }
     myCount++;
     choose(addItem("내 사진 " + myCount, got.url, got.frame, true, "mine"));
     showCat("mine");
-    if (!bodyLoading) $("noticeLine").textContent = "";
+    if (!bodyLoading) note("");
   } catch (e) {
-    $("noticeLine").textContent = "사진을 분석하지 못했어요. 다시 시도해 주세요.";
+    note("사진을 분석하지 못했어요. 다시 시도해 주세요.");
   } finally {
     measuring = false;
     okSince = 0;
@@ -295,12 +384,13 @@ $("go").addEventListener("click", async () => {
   $("go").textContent = "준비 중…";
   $("err").hidden = true;
   try {
-    await startCamera(video);
+    const stream = await startCamera(video);
+    setupStill(stream);
     $("start").hidden = true;
     $("app").hidden = false;
-    $("noticeLine").textContent = "얼굴 인식 준비 중…";
+    note("얼굴 인식 준비 중…");
     const landmarker = await landmarkerReady;
-    $("noticeLine").textContent = "";
+    note("");
     keepAwake();
     live = true;
     loadBodyFinder();
@@ -315,25 +405,254 @@ $("go").addEventListener("click", async () => {
   }
 });
 
-// ---- Taking a picture: automatic, once the face has stayed on the frame for HOLD_MS ----
-function shoot() {
-  const pic = grabFrame(video, stage.clientWidth, stage.clientHeight);
-  paused = true;
+// ---- Sharper still picture, where the phone's browser can take one ----
+// The screen picture is only as sharp as the live view. Some browsers (Chrome on a Samsung
+// phone) can also take a real still picture with the camera, like the camera app does.
+// Where that works it replaces the screen picture a moment later. Where it does not
+// (or it fails, or it is slow) the screen picture simply stays.
+const canStill = HQ_ON && "ImageCapture" in window;
+let still = null, stillSize, stillBusy = false, stillFails = 0;
+function setupStill(stream) {
+  if (!canStill) return;
+  try {
+    still = new ImageCapture(stream.getVideoTracks()[0]);
+    still.getPhotoCapabilities().then((cap) => {       // ask for the biggest picture the camera offers
+      const w = cap && cap.imageWidth && cap.imageWidth.max, h = cap && cap.imageHeight && cap.imageHeight.max;
+      if (w && h) stillSize = { imageWidth: w, imageHeight: h };
+    }).catch(() => {});
+  } catch (e) { still = null; }
+}
+const toBlob = (c) => new Promise((done) => c.toBlob(done, "image/jpeg", 0.95));
+async function sharpen(photo) {
+  if (!still || stillBusy) return;
+  stillBusy = photo.pending = true;
+  try {
+    const take = (opt) => Promise.race([still.takePhoto(opt),
+      new Promise((_, no) => setTimeout(() => no(new Error("too slow")), STILL_WAIT_MS))]);
+    let blob;
+    try { blob = await take(stillSize); } catch (e) { if (!stillSize) throw e; stillSize = undefined; blob = await take(); }
+    const bmp = await createImageBitmap(blob);
+    try {
+      // Cut it to the shape of the screen picture, from the middle, the same way the live view is cut.
+      const shape = photo.w / photo.h;
+      if ((bmp.width > bmp.height) !== (photo.w > photo.h)) throw new Error("turned");   // came out sideways: do not use
+      const sw = Math.round(Math.min(bmp.width, bmp.height * shape)), sh = Math.round(sw / shape);
+      if (sw < photo.w * 1.15) throw new Error("not sharper");
+      if (sw < bmp.width * 0.99 || sh < bmp.height * 0.99) {
+        if (sw * sh > 16e6) throw new Error("too big to cut");
+        const c = document.createElement("canvas");
+        c.width = sw; c.height = sh;
+        c.getContext("2d").drawImage(bmp, Math.round((bmp.width - sw) / 2), Math.round((bmp.height - sh) / 2), sw, sh, 0, 0, sw, sh);
+        blob = await toBlob(c);
+        if (!blob) throw new Error("no picture");
+      }
+      photo.hq = true;
+      photo.w = sw; photo.h = sh;
+      setBlob(photo, blob);
+      stillFails = 0;
+    } finally { bmp.close(); }
+  } catch (e) {
+    if (++stillFails >= 2) still = null;      // not working on this phone: stop trying
+  } finally {
+    stillBusy = photo.pending = false;
+    if (viewing === photo) showPhoto(photos.indexOf(photo));
+  }
+}
+
+// ---- Taking a picture ----
+// Automatic once the face has stayed on the frame for HOLD_MS, or any time with the round button.
+// The person stays on the camera screen: the picture goes onto the pile at the bottom left.
+// Pictures stay inside this phone until the person presses 저장 or 공유 in the viewer.
+const photos = [];         // newest first
+let viewing = null;        // the photo shown in the viewer
+function setBlob(photo, blob) {
+  if (photo.gone) return;
+  if (photo.blob) URL.revokeObjectURL(photo.url);
+  photo.blob = blob;
+  photo.url = URL.createObjectURL(blob);
+}
+function showPile(pop) {
+  const box = $("pileBox");
+  box.querySelectorAll("img").forEach((im) => im.remove());
+  const top = photos.slice(0, 3);
+  for (let i = top.length - 1; i >= 0; i--) {          // oldest first, so the newest ends up on top
+    const im = document.createElement("img");
+    im.src = top[i].thumb;
+    im.alt = "";
+    im.className = "p" + i;
+    box.append(im);
+  }
+  $("pileCount").textContent = photos.length;
+  $("pileCount").hidden = !photos.length;
+  $("pile").classList.toggle("has", photos.length > 0);
+  if (pop) { box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop"); }
+}
+function shoot(auto) {
+  if (photos.length >= MAX_PHOTOS) { note(`사진이 ${MAX_PHOTOS}장이에요. 찍은 사진을 눌러 저장하거나 지운 뒤 이어서 찍어요.`, 4000); return false; }
+  if (!video.videoWidth) return false;
+  const c = grabFrame(video, stage.clientWidth, stage.clientHeight);
   click();
   $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
-  setTimeout(() => {
-    $("pic").replaceChildren(pic);
-    $("app").hidden = true;
-    $("result").hidden = false;
-  }, 300);
+  const t = document.createElement("canvas");        // small picture for the pile (fast)
+  t.width = 160;
+  t.height = Math.round(160 * c.height / c.width);
+  t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
+  const thumb = t.toDataURL("image/jpeg", 0.7);
+  const photo = { name: `photo_${Date.now()}.jpg`, thumb, url: thumb, blob: null, auto, w: c.width, h: c.height,
+    hq: false, pending: false, saved: false, gone: false };
+  photos.unshift(photo);
+  showPile(true);
+  // The full-size file is made in the background (slower).
+  toBlob(c).then((blob) => {
+    if (!blob || photo.hq) return;
+    setBlob(photo, blob);
+    if (viewing === photo) showPhoto(photos.indexOf(photo));
+  });
+  sharpen(photo);
+  return true;
 }
-$("again").addEventListener("click", () => {
-  $("pic").replaceChildren();     // throw the picture away
-  $("result").hidden = true;
-  $("app").hidden = false;
+$("shutter").addEventListener("click", () => { if (live) shoot(false); });
+
+// ---- Photo viewer: swipe left / right between photos, save, share, delete ----
+const viewer = $("viewer"), viewerImg = $("viewerImg");
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const VIEW_NOTE = isApple ? "아이폰은 공유 → “이미지 저장”을 누르거나, 사진을 길게 눌러 사진 앱에 저장할 수 있어요"
+                          : "저장을 누르면 이 폰에 저장돼요";
+function showPhoto(i) {
+  if (!photos.length) { closeViewer(); return; }
+  i = Math.max(0, Math.min(photos.length - 1, i));
+  viewing = photos[i];
+  if (viewerImg.src !== viewing.url) viewerImg.src = viewing.url;
+  $("viewerCount").textContent = `${i + 1} / ${photos.length}`;
+  $("viewerMeta").textContent = (viewing.auto ? "틀에 맞아 자동으로 찍힘" : "버튼으로 찍음") + ` · ${viewing.w}×${viewing.h}` +
+    (viewing.hq ? " · 고화질" : viewing.pending ? "" : canStill ? " · 화면 화질" : " · 화면 화질(이 브라우저는 고화질 촬영 미지원)") +
+    (viewing.saved ? " · 저장함" : "");
+  $("viewerLoad").textContent = !viewing.blob ? "사진 파일을 만드는 중… 잠깐만요" : viewing.pending ? "고화질로 바꾸는 중…" : "";
+}
+function openViewer(photo) {
+  paused = true;                                      // no shooting while looking at photos
+  $("viewerNote").textContent = VIEW_NOTE;
+  showPhoto(photos.indexOf(photo));
+  viewer.hidden = false;
+}
+function closeViewer() {
+  viewer.hidden = true;
+  viewing = null;
   okSince = 0;
+  rearmed = true;
   paused = false;
+}
+$("pile").addEventListener("click", () => {
+  if (photos.length) openViewer(photos[0]);
+  else note("아직 찍은 사진이 없어요. 틀에 맞추거나 가운데 동그란 버튼을 눌러요.", 3000);
 });
+function swipeTo(dir) {   // dir: +1 = next (older), -1 = previous (newer)
+  const i = photos.indexOf(viewing) + dir;
+  if (i < 0 || i >= photos.length) {   // at the end: small bounce
+    viewerImg.style.transform = `translateX(${-dir * 24}px)`;
+    setTimeout(() => { viewerImg.style.transform = ""; }, 180);
+    return;
+  }
+  viewerImg.style.transform = `translateX(${-dir * 60}px)`;
+  viewerImg.style.opacity = "0";
+  setTimeout(() => {
+    showPhoto(i);
+    viewerImg.style.transition = "none";
+    viewerImg.style.transform = `translateX(${dir * 60}px)`;
+    void viewerImg.offsetWidth;
+    viewerImg.style.transition = "";
+    viewerImg.style.transform = "";
+    viewerImg.style.opacity = "";
+  }, 150);
+}
+let touchX = 0, touchY = 0, touching = false;
+viewerImg.addEventListener("touchstart", (e) => {
+  touching = true;
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+  viewerImg.style.transition = "none";
+}, { passive: true });
+viewerImg.addEventListener("touchmove", (e) => {
+  if (!touching) return;
+  viewerImg.style.transform = `translateX(${e.touches[0].clientX - touchX}px)`;   // the picture follows the finger
+}, { passive: true });
+viewerImg.addEventListener("touchend", (e) => {
+  if (!touching) return;
+  touching = false;
+  viewerImg.style.transition = "";
+  const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) swipeTo(dx < 0 ? 1 : -1);
+  else viewerImg.style.transform = "";
+});
+$("closeBtn").addEventListener("click", closeViewer);
+$("delBtn").addEventListener("click", () => {
+  if (!viewing) return;
+  const i = photos.indexOf(viewing);
+  photos.splice(i, 1);
+  viewing.gone = true;
+  if (viewing.blob) URL.revokeObjectURL(viewing.url);
+  showPile(false);
+  showPhoto(Math.min(i, photos.length - 1));   // stay in the viewer on the neighbour
+});
+$("saveBtn").addEventListener("click", () => {
+  if (!viewing || !viewing.blob) return;       // full-size file not ready yet
+  const a = document.createElement("a");
+  a.href = viewing.url;
+  a.download = viewing.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  viewing.saved = true;
+  $("viewerNote").textContent = isApple ? "저장을 눌렀어요. 사진 앱에 안 보이면 공유 → “이미지 저장”을 눌러 주세요."
+                                        : "저장을 눌렀어요. 갤러리나 다운로드 폴더에서 확인해 보세요. 안 보이면 공유를 눌러 주세요.";
+  showPhoto(photos.indexOf(viewing));
+});
+$("shareBtn").addEventListener("click", async () => {
+  if (!viewing || !viewing.blob) return;
+  const shared = viewing;
+  const file = new File([shared.blob], shared.name, { type: "image/jpeg" });
+  if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
+    $("viewerNote").textContent = "이 브라우저는 공유를 지원하지 않아요. 저장을 눌러 주세요.";
+    return;
+  }
+  try {
+    await navigator.share({ files: [file] });
+    shared.saved = true;
+    if (viewing === shared) showPhoto(photos.indexOf(shared));
+  } catch (e) { /* the person cancelled */ }
+});
+// Photos that were never saved or shared would be lost with the page: ask before leaving.
+window.addEventListener("beforeunload", (e) => {
+  if (photos.some((p) => !p.saved)) { e.preventDefault(); e.returnValue = ""; }
+});
+
+// ---- Marks: which are met, and the ONE that is furthest off ----
+// Yellow ones (좌우, 높이, 거리, 각도) are fixed by moving the phone. Blue ones (고개, 어깨, 자세)
+// are fixed by the person in the picture. No words or arrows: the worst one is just shown big.
+function showMarks(r, okS) {
+  const off = r.off || {};
+  let list;
+  if (frameData.body) {
+    list = [["cX", r.okX, off.x], ["cY", r.okY, off.y], ["cH", r.okH, off.h], ["cB", r.okP, off.p]];
+  } else {
+    // The whole angle is what decides (r.okP). To show WHO should fix it, it is split in two:
+    // from how high the phone shoots (각도) and how the head is turned or tilted (고개).
+    const lim = TOL.tolAngle / Math.SQRT2;           // if both parts are inside this, the whole angle is inside tolAngle
+    list = [["cX", r.okX, off.x], ["cY", r.okY, off.y], ["cH", r.okH, off.h],
+      ["cP", r.okP || Math.abs(r.pitch) <= lim, Math.abs(r.pitch) / lim],
+      ["cT", r.okP || r.turn <= lim, r.turn / lim]];
+    if (judgeShoulders) list.push(["cS", okS, bodyFinder ? judgeShoulders.off : undefined]);
+  }
+  // Keep pointing at the same one until it is fixed, then move to the worst one that is left.
+  const bad = list.filter(([, ok, o]) => !ok && o !== undefined && !Number.isNaN(o));
+  if (!r.off) worst = null;                           // nobody in view: nothing to compare
+  else if (!bad.some(([id]) => id === worst)) worst = bad.length ? bad.sort((a, b) => b[2] - a[2])[0][0] : null;
+  for (const [id, ok] of list) {
+    $(id).classList.toggle("ok", !!ok);
+    $(id).classList.toggle("worst", id === worst);
+  }
+  return Object.fromEntries(list.map(([id, ok]) => [id, !!ok]));
+}
 
 function run(landmarker) {
   let lastTime = -1, lastSeen = 0;
@@ -378,20 +697,26 @@ function run(landmarker) {
       key = outline = axes = null;
     }
     const r = judge(key, axes);
+    let okS = true;
     if (judgeShoulders) {
-      const okS = judgeShoulders(arms);
-      $("cS").classList.toggle("ok", okS);
+      okS = judgeShoulders(arms);
       if (bodyFinder && !okS) r.all = false;
     }
-    if (r.all && !measuring) { if (!okSince) { okSince = now; ding(); } } else okSince = 0;
+    const marks = showMarks(r, okS);
+    // After an automatic picture the next one waits until the face has left the frame once,
+    // or until REPEAT_MS have passed with the face still on it.
+    if (!r.all) rearmed = true;
+    const ready = r.all && !measuring && photos.length < MAX_PHOTOS && (rearmed || now - shotAt > REPEAT_MS);
+    if (ready) { if (!okSince) { okSince = now; ding(); } } else okSince = 0;
     const hold = okSince ? Math.min(1, (now - okSince) / HOLD_MS) : 0;   // 0..1, how long it has been held
     stage.classList.toggle("ok", r.all);   // no words on the camera screen: green means it matches
-    $("cX").classList.toggle("ok", r.okX);
-    $("cY").classList.toggle("ok", r.okY);
-    $("cH").classList.toggle("ok", r.okH);
-    $("cP").classList.toggle("ok", r.okP);
     draw(outline, r, cw, ch, hold, arms);
-    if (hold >= 1 && face) shoot();     // only on a frame where the face is really seen
+    drawSide(r, marks.cP, worst === "cP");
+    if (hold >= 1 && face && shoot(true)) {     // only on a frame where the face is really seen
+      okSince = 0;
+      rearmed = false;
+      shotAt = now;
+    }
   }
   frame();
 }
@@ -418,7 +743,8 @@ function drawUpper(u, arms, r, cw, ch, color) {
     for (const [x, y] of q) { ctx.beginPath(); ctx.arc(x * cw, y * ch, dot, 0, Math.PI * 2); ctx.fill(); }
   };
   bar(u.shoulders, 4, 7);                                          // the photo's shoulders
-  if (arms) { ctx.strokeStyle = ctx.fillStyle = r.all ? "#3ddc84" : "#ffd84d"; bar(arms, 2, 4); }   // shoulders now
+  // shoulders now: in the pictured person's colour, because they are the one who moves them
+  if (arms) { ctx.strokeStyle = ctx.fillStyle = r.all ? GREEN : SUBJ; bar(arms, 2, 4); }
 }
 
 // In a full-body frame the face is small: draw its features, and leave the face outline to the silhouette.
@@ -434,7 +760,7 @@ function drawBody(now, r, cw, ch, hold, color) {
   ctx.lineCap = ctx.lineJoin = "round";
   if (now) {                                   // where the body is right now: thin yellow lines
     ctx.lineWidth = 2;
-    ctx.strokeStyle = r.all ? "#3ddc84" : "#ffd84d";
+    ctx.strokeStyle = r.all ? GREEN : CAM;
     for (const [a, b] of BONES) { path([now[a], now[b]], false); ctx.stroke(); }
     ctx.beginPath(); ctx.arc(now[0][0] * cw, now[0][1] * ch, 5, 0, Math.PI * 2); ctx.stroke();
   }
@@ -461,7 +787,7 @@ function draw(outline, r, cw, ch, hold, arms) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
-  const color = r.all ? "#3ddc84" : "#ffffff";
+  const color = r.all ? GREEN : "#ffffff";
   if (frameData.body) { drawBody(outline, r, cw, ch, hold, color); return; }
   if (frameData.upper) drawUpper(frameData.upper, arms, r, cw, ch, color);
   const P = frameData.pts;
@@ -476,7 +802,7 @@ function draw(outline, r, cw, ch, hold, arms) {
   if (hold > 0) {
     ctx.lineWidth = 7;
     ctx.lineCap = "round";
-    ctx.strokeStyle = "#3ddc84";
+    ctx.strokeStyle = GREEN;
     ctx.beginPath();
     ctx.ellipse(hx, head.cy, head.h * 0.37 + 14, head.h / 2 + 14, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hold);
     ctx.stroke();
@@ -485,11 +811,73 @@ function draw(outline, r, cw, ch, hold, arms) {
   // Where the app sees the face right now: a thin yellow outline.
   if (outline) {
     ctx.lineWidth = 2;
-    ctx.strokeStyle = r.all ? "#3ddc84" : "#ffd84d";
+    ctx.strokeStyle = r.all ? GREEN : CAM;
     ctx.beginPath();
     outline.forEach(([x, y], i) => (i ? ctx.lineTo(x * cw, y * ch) : ctx.moveTo(x * cw, y * ch)));
     ctx.stroke();
   }
+}
+
+// ---- Side view: a small picture of the two people seen from the side ----
+// A frame on the screen does not say how HIGH to hold the phone. This does:
+//   hollow white phone = where the phone should be for this composition (green once the angle is right)
+//   yellow phone       = where the phone is now (face frames only)
+// For a face frame the height comes from how much the face is seen from above or below. That is
+// measured against the face, so if the person lifts or drops their chin the drawn height is off.
+const side = $("side"), sctx = side.getContext("2d");
+function drawSide(r, okAngle, loud) {
+  const show = !frameData.body || frameData.camH !== undefined;   // a full-body "내 사진" has no phone height
+  if (side.hidden === show) side.hidden = !show;
+  if (!show) return;
+  const S = 78, dpr = window.devicePixelRatio || 1;
+  if (side.width !== Math.round(S * dpr)) side.width = side.height = Math.round(S * dpr);
+  const g = sctx;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, S, S);
+  g.lineCap = g.lineJoin = "round";
+  // A phone seen from the side: a thin slab whose lens looks at (lookX, lookY).
+  const phone = (x, y, lookX, lookY, color, solid) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(Math.atan2(lookY - y, lookX - x));
+    g.lineWidth = 1.8;
+    g.strokeStyle = g.fillStyle = color;
+    if (solid) g.fillRect(-3.5, -12, 7, 24); else g.strokeRect(-3.5, -12, 7, 24);
+    g.beginPath(); g.arc(6.5, -6, 2, 0, Math.PI * 2); g.fill();     // lens
+    g.restore();
+  };
+  const dotted = (x0, y0, x1, y1) => {
+    g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 1; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
+  };
+  const person = "#c9d3de";
+  if (frameData.body) {
+    // Whole person standing on the ground, the phone at its height.
+    const fx = 57, feet = 69, H = 44, top = feet - H;
+    dotted(6, feet + 2, 72, feet + 2);
+    g.fillStyle = person;
+    g.beginPath(); g.arc(fx, top + 6, 6, 0, Math.PI * 2); g.fill();
+    g.fillRect(fx - 6, top + 14, 12, H - 14);
+    const py = feet - frameData.camH * H, lookY = feet - 0.6 * H;
+    dotted(24, py + (lookY - py) * 0.15, fx - 8, lookY);
+    phone(18, py, fx, lookY, r.all ? GREEN : "#fff", r.all);
+  } else {
+    // Head and shoulders, the phone on a circle around the face: higher up = shooting from above.
+    const hx = 57, hy = 38, R = 36, rad = Math.PI / 180;
+    const at = (deg) => {
+      const a = Math.max(-60, Math.min(60, deg * SIDE_GAIN)) * rad;
+      return [hx - R * Math.cos(a), hy - R * Math.sin(a)];
+    };
+    dotted(5, hy, hx - 16, hy);                                       // eye level
+    g.fillStyle = person;
+    g.beginPath(); g.ellipse(hx + 3, hy + 33, 17, 18, 0, Math.PI, Math.PI * 2); g.fill();   // shoulders
+    g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.fill();       // head
+    const want = pitchOfAxes(frameData.axes) - PITCH_LEVEL;
+    if (r.pitch !== undefined && !okAngle) { const [x, y] = at(want + r.pitch); phone(x, y, hx, hy, CAM, true); }
+    const [tx, ty] = at(want);
+    phone(tx, ty, hx, hy, okAngle ? GREEN : "#fff", okAngle);
+  }
+  if (loud) { g.strokeStyle = CAM; g.lineWidth = 4; g.strokeRect(0, 0, S, S); }   // the angle is what is furthest off
 }
 </script>
 </body>

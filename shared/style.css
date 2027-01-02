@@ -104,3 +104,50 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .viewer .vbar { display: flex; gap: 8px; padding: 0 12px 14px; }
 .viewer .vbar button { flex: 1; height: 48px; border-radius: 14px; border: 0; background: #2a2a2a; color: #fff; font-size: 16px; font-family: inherit; }
 .viewer .vbar button.primary { background: #ffd84d; color: #111; font-weight: 700; }
+
+/* ---- Sample A (v19): two groups of marks, shutter row, photo pile, side view, mirror ---- */
+/* Marks in two colours: yellow = the one holding the phone fixes it, blue = the one in the picture. */
+.guide { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
+.grp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.grp.cam { --who: #ffd84d; --glow: rgba(255, 216, 77, .4); }
+.grp.subj { --who: #6ec6ff; --glow: rgba(110, 198, 255, .4); }
+.grp .who { font-size: 11px; line-height: 1.2; font-weight: 700; color: var(--who); }
+.grp .chips { margin-top: 0; gap: 9px; }
+.grp .chip { font-size: 13px; line-height: 1.2; padding: 5px 9px; background: #1c1c1c; color: var(--who);
+  box-shadow: inset 0 0 0 1.5px var(--who); transition: transform .15s; }
+.grp .chip.ok { background: #1f7a44; color: #fff; box-shadow: none; }
+/* The one that is furthest off: big, filled, pulsing. */
+.grp .chip.worst { position: relative; z-index: 1; background: var(--who); color: #111; font-weight: 800;
+  transform: scale(1.28); animation: worst .9s ease-in-out infinite; }
+@keyframes worst { 0%, 100% { box-shadow: 0 0 0 0 var(--glow); } 50% { box-shadow: 0 0 0 6px var(--glow); } }
+
+/* Photo pile, shutter, mirror button */
+.ctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; max-width: 420px; margin-top: 8px; }
+.ctrl .tool:first-child { justify-self: start; margin-left: 18px; }
+.ctrl .tool:last-child { justify-self: end; margin-right: 18px; }
+.shutter { position: relative; width: 62px; height: 62px; padding: 0; border-radius: 50%; border: 4px solid #fff; background: #111; }
+.shutter::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #fff; transition: inset .08s; }
+.shutter:active::after { inset: 9px; }
+.tool { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; padding: 0; border: 0; background: none;
+  color: #ddd; font-size: 11px; font-family: inherit; white-space: nowrap; }
+.tool .box { position: relative; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px;
+  border-radius: 10px; border: 1px solid #555; background: #222; }
+.tool.on { color: #ffd84d; font-weight: 700; }
+.tool.on .box { background: #ffd84d; border-color: #ffd84d; color: #111; }
+.pile .box { border: 2px dashed #666; background: none; }
+.pile.has .box { border-color: transparent; }
+.pile .box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 2px solid #fff; }
+.pile .box img.p1 { transform: rotate(-9deg) translate(-3px, 1px); }
+.pile .box img.p2 { transform: rotate(8deg) translate(3px, 1px); }
+.pile .n { position: absolute; z-index: 2; right: -8px; top: -8px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px;
+  background: #ffd84d; color: #111; font-size: 12px; font-weight: 800; line-height: 21px; text-align: center; }
+.pile .box.pop { animation: pop .3s ease-out; }
+@keyframes pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* Small side-view picture of the phone height, in a corner of the camera picture */
+.stage canvas.sideview { inset: 8px auto auto 8px; width: 78px; height: 78px; border-radius: 12px; background: rgba(0, 0, 0, .5); pointer-events: none; }
+
+/* Smaller example photos so the shutter row fits; a mirrored composition shows a mirrored photo */
+.picker.slim .pick img, .picker.slim .pick.add .plus { width: 54px; height: 72px; }
+.pick.flip img { transform: scaleX(-1); }
+.viewer .vmeta { text-align: center; font-size: 12px; color: #aaa; min-height: 18px; }

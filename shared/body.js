@@ -77,11 +77,14 @@ export function createBodyJudge(targetJoints, tol) {
     if (!P) { st.okX = st.okY = st.okH = st.okP = false; return { ...st, all: false }; }
     const m = describeBody(P), k = (ok) => (ok ? tol.hold : 1);
     const shape = m.shape.reduce((a, p, i) => a + Math.hypot(p[0] - t.shape[i][0], p[1] - t.shape[i][1]), 0) / P.length;
-    st.okX = Math.abs(m.cx - t.cx) <= tol.tolX * k(st.okX);
-    st.okY = Math.abs(m.cy - t.cy) <= tol.tolY * k(st.okY);
-    st.okH = Math.abs(m.s / t.s - 1) <= tol.tolSize * k(st.okH);
+    const ex = Math.abs(m.cx - t.cx), ey = Math.abs(m.cy - t.cy), eh = Math.abs(m.s / t.s - 1);
+    st.okX = ex <= tol.tolX * k(st.okX);
+    st.okY = ey <= tol.tolY * k(st.okY);
+    st.okH = eh <= tol.tolSize * k(st.okH);
     st.okP = shape <= tol.tolShape * k(st.okP);
-    return { ...st, all: st.okX && st.okY && st.okH && st.okP, shape };
+    // off: each error divided by its allowed error (1 = just at the limit)
+    return { ...st, all: st.okX && st.okY && st.okH && st.okP, shape,
+      off: { x: ex / tol.tolX, y: ey / tol.tolY, h: eh / tol.tolSize, p: shape / tol.tolShape } };
   };
 }
 
@@ -108,11 +111,17 @@ export function upperFrameFrom(res, w, h) {
 
 // Are both shoulders where the photo has them? The biggest of the two distances counts, so a
 // turned or leaning body is caught too. Distances are in picture heights.
+// judge.off says how far off they were at the last call: distance divided by the allowed
+// distance (1 = just at the limit; 0 when no shoulders were seen).
 export function createShoulderJudge(target, tol, hold, aspect = 0.75) {
   let ok = false;
-  return function judge(now) {
+  function judge(now) {
+    judge.off = 0;
     if (!now) return (ok = false);
     const d = Math.max(...target.map(([x, y], i) => Math.hypot((now[i][0] - x) * aspect, now[i][1] - y)));
+    judge.off = d / tol;
     return (ok = d <= tol * (ok ? hold : 1));
-  };
+  }
+  judge.off = 0;
+  return judge;
 }

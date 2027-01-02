@@ -206,7 +206,26 @@ export function angleBetween(a, b) {
   for (let i = 0; i < 9; i++) t += a[i] * b[i];
   return Math.acos(Math.max(-1, Math.min(1, (t - 1) / 2))) * 180 / Math.PI;
 }
+// How the head direction `a` differs from `b`, split in two, in degrees:
+//   pitch : seen from higher up (+) or from lower down (-) than in b. Moving the PHONE up or
+//           down changes this.
+//   turn  : how much the head is turned sideways or tilted compared with b (never negative).
+//           The PERSON in the picture changes this.
+// Together they make the whole angle: angleBetween(a, b) = hypot(pitch, turn).
+export function angleParts(a, b) {
+  const R = (i, j) => a[i] * b[j] + a[3 + i] * b[3 + j] + a[6 + i] * b[6 + j];   // a times b turned back
+  const t = Math.acos(Math.max(-1, Math.min(1, (R(0, 0) + R(1, 1) + R(2, 2) - 1) / 2)));
+  const k = (t < 1e-4 ? 0.5 : t / (2 * Math.sin(t))) * 180 / Math.PI;
+  const vx = (R(2, 1) - R(1, 2)) * k, vy = (R(0, 2) - R(2, 0)) * k, vz = (R(1, 0) - R(0, 1)) * k;
+  return { pitch: vx, turn: Math.hypot(vy, vz) };
+}
+// How much a head direction is seen from above (+) or below (-), in degrees (same as pitchFromMatrix).
+export const pitchOfAxes = (a) => Math.atan2(a[5], a[8]) * 180 / Math.PI;
+
 // tol = { tolX, tolY, tolSize, tolAngle, hold }  (tolAngle in degrees)
+// The answer also says HOW FAR off each thing is:
+//   off = { x, y, h, p }  error divided by its allowed error (1 = just at the limit)
+//   pitch, turn           the angle split in two, see angleParts
 export function createPoseJudge(targetPoints, targetAxes, tol, aspect = 0.75) {
   const t = describe(targetPoints, aspect);
   const st = { okX: false, okY: false, okH: false, okP: false };
@@ -217,10 +236,12 @@ export function createPoseJudge(targetPoints, targetAxes, tol, aspect = 0.75) {
     }
     const m = describe(points, aspect), angle = angleBetween(axes, targetAxes);
     const k = (ok) => (ok ? tol.hold : 1);
-    st.okX = Math.abs(m.cx - t.cx) <= tol.tolX * k(st.okX);
-    st.okY = Math.abs(m.cy - t.cy) <= tol.tolY * k(st.okY);
-    st.okH = Math.abs(m.s / t.s - 1) <= tol.tolSize * k(st.okH);
+    const ex = Math.abs(m.cx - t.cx), ey = Math.abs(m.cy - t.cy), eh = Math.abs(m.s / t.s - 1);
+    st.okX = ex <= tol.tolX * k(st.okX);
+    st.okY = ey <= tol.tolY * k(st.okY);
+    st.okH = eh <= tol.tolSize * k(st.okH);
     st.okP = angle <= tol.tolAngle * k(st.okP);
-    return { ...st, all: st.okX && st.okY && st.okH && st.okP, angle };
+    return { ...st, all: st.okX && st.okY && st.okH && st.okP, angle, ...angleParts(axes, targetAxes),
+      off: { x: ex / tol.tolX, y: ey / tol.tolY, h: eh / tol.tolSize, p: angle / tol.tolAngle } };
   };
 }
