@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>샘플 A — 찍어 주는 사람용 (화면 안내)</title>
-<!-- "?v=20": when a file in shared/ changes, raise this number here and in the imports below,
+<!-- "?v=21": when a file in shared/ changes, raise this number here and in the imports below,
      so a phone never mixes this page with an older copy of that file it kept. -->
-<link rel="stylesheet" href="../shared/style.css?v=20">
+<link rel="stylesheet" href="../shared/style.css?v=21">
 <script src="../shared/inapp.js"></script>
 </head>
 <body style="--reserve: 310px">
 
 <!-- 1) Start screen -->
 <div id="start" class="wrap">
-  <span class="tag">샘플 A · v20</span>
+  <span class="tag">샘플 A · v21</span>
   <h1>다른 사람을 찍어 줄 때<br>화면으로 안내</h1>
   <div id="inapp" class="note" hidden>카카오톡 안에서는 카메라가 안 켜질 수 있어서 기본 브라우저로 열었어요. 새 창이 안 떴다면 오른쪽 아래 ⋮(또는 공유 버튼)에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</div>
   <canvas id="demo" class="demo" aria-label="사용 예시 애니메이션"></canvas>
@@ -22,7 +22,8 @@
     <li><b>카메라 켜기</b>를 누르고, 카메라 사용을 <b>허용</b>해요.</li>
     <li>화면 아래에서 <b>상반신 / 전신</b>을 고르고, <b>구도 예시 사진</b> 중 하나를 눌러요. 그 사진의 구도가 화면에 <b>얼굴 틀</b>로 나타나요.</li>
     <li>따라 찍고 싶은 사진이 따로 있으면 <b>＋ 내 사진</b>을 눌러 골라요. 그 사진 속 얼굴과 몸의 위치·크기·각도가 틀이 돼요. <b>고른 사진은 이 폰에서만 보이고 다른 사람은 볼 수 없어요.</b></li>
-    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. <b>전신 구도</b>는 머리부터 발끝까지 몸 윤곽에 맞추고, 상반신 구도는 <b>어깨선</b>도 함께 맞춰요. 틀이 너무 크거나 작으면 화면 오른쪽 아래의 <b>－ ＋</b>로 <b>틀 크기</b>를 바꿔요. 작게 하면 더 멀리서, 크게 하면 더 가까이서 찍게 돼요.</li>
+    <li>찍어 줄 사람의 <b>눈·코·입이 틀의 눈·코·입에 겹치도록</b> 폰을 움직여요. <b>전신 구도</b>는 머리부터 발끝까지 몸 윤곽에 맞추고, 상반신 구도는 <b>어깨선</b>도 함께 맞춰요. 틀이 너무 크거나 작으면 화면 오른쪽 위의 <b>－ ＋</b>로 <b>틀 크기</b>를 바꿔요. 작게 하면 더 멀리서, 크게 하면 더 가까이서 찍게 돼요.</li>
+    <li>카메라 화면 아래쪽의 <b>.5 / 1× / 2 / 3</b>을 누르면 카메라 앱처럼 <b>줌</b>이 바뀌어요. (.5는 넓게 찍는 렌즈가 있는 폰에서만 보여요.)</li>
     <li>화면 아래 표시는 두 가지 색이에요. <b style="color:#ffd84d">노란색</b>은 <b>찍는 사람</b>이 폰을 움직여 맞추는 것(좌우·높이·거리·각도), <b style="color:#6ec6ff">파란색</b>은 <b>찍히는 사람</b>이 맞추는 것(고개·어깨·자세)이에요. <b>가장 많이 어긋난 하나</b>가 크게 표시되니 그것부터 맞춰요.</li>
     <li>화면 왼쪽 위의 작은 그림은 <b>옆에서 본 모습</b>이에요. <b>흰 폰</b>은 찍어야 하는 높이, <b style="color:#ffd84d">노란 폰</b>은 지금 내 폰이에요.</li>
     <li>다 맞으면 틀이 초록색이 돼요. <b>그대로 잠깐 멈추면</b> 자동으로 찍혀요. 화면이 넘어가지 않으니 <b>이어서 계속</b> 찍을 수 있어요. 가운데 <b>동그란 버튼</b>을 누르면 맞지 않아도 바로 찍혀요. 버튼이 <b style="color:#3ddc84">초록색</b>이면 거의 맞은 거라, 그때 눌러도 돼요.</li>
@@ -44,6 +45,8 @@
     <!-- seen from the side: how high the phone should be (white) and where it is now (yellow) -->
     <canvas id="side" class="sideview" aria-label="옆에서 본 폰 높이"></canvas>
     <!-- make the frame smaller or bigger = shoot from further away or from closer -->
+    <!-- lenses and zoom, like the camera app: .5 / 1x / 2 / 3 -->
+    <div id="zoomBar" class="zoombar"></div>
     <div class="sizer">
       <button id="sizeDown" aria-label="틀 작게">－</button>
       <button id="sizeNow" aria-label="틀 크기 원래대로">틀 100%</button>
@@ -125,14 +128,14 @@ setTimeout(function () {
 }, 10000);
 </script>
 <script type="module">
-import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge, pitchOfAxes } from "../shared/judge.js?v=20";
+import { mapPoint, smoothPoints, headAxes, smoothAxes, createPoseJudge, pitchOfAxes } from "../shared/judge.js?v=21";
 import { startCamera, createLandmarker, keepAwake, explainError } from "../shared/camera.js";
 import { grabFrame } from "../shared/photo.js";
 import { unlockSound, ding, click } from "../shared/sound.js";
 import { playDemo } from "../shared/demo.js";
 import { drawFeatureFrame, headFromFace } from "../shared/facedraw.js";
 import { CONTOURS, KEY, FRAMES, AXES } from "./examples/frames.js";
-import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js?v=20";
+import { createBodyFinder, createBodyJudge, createShoulderJudge, bodyFrameFrom, upperFrameFrom, JOINTS, BONES } from "../shared/body.js?v=21";
 import { BODY_FRAMES } from "./examples/bodyframes.js";
 import { UPPER } from "./examples/upperframes.js";
 
@@ -212,6 +215,8 @@ function loadBodyFinder() {
     .finally(() => { bodyLoading = null; });
 }
 let measuring = false;   // true while a new photo is being measured: never shoot with the old frame then
+let dzoom = 1;           // digital zoom shown on screen (1 = none): the middle of the camera picture, enlarged
+let viewChanged = false; // the lens or the zoom has just changed: forget where the face was
 let okSince = 0;         // when the face landed on the frame (0 = it is not on it now)
 let shotAt = 0;          // when the last automatic picture was taken
 let rearmed = true;      // false right after an automatic picture, until the face leaves the frame once
@@ -434,8 +439,8 @@ $("go").addEventListener("click", async () => {
   $("go").textContent = "준비 중…";
   $("err").hidden = true;
   try {
-    const stream = await startCamera(video);
-    setupStill(stream);
+    const activeId = await openCamera(null);
+    try { await setupLenses(activeId); } catch (e) { /* no zoom on this phone: the sample still works */ }
     $("start").hidden = true;
     $("app").hidden = false;
     note("얼굴 인식 준비 중…");
@@ -455,6 +460,99 @@ $("go").addEventListener("click", async () => {
   }
 });
 
+// ---- Lenses and zoom (like the camera app: .5 / 1x / 2 / 3), the same way as sample B ----
+// .5 = ultra-wide lens. 1x = main lens. 2 and 3 = main lens zoomed in
+// (the phone's own zoom when the browser offers it, otherwise a centre crop).
+const lenses = { ultra: null, main: null };
+let activeDevice = null, zoomLevel = 1, zoomBusy = false, levels = [];
+// Camera names differ by phone and language, e.g. iPhone (Korean): "후면 울트라 와이드 카메라",
+// "후면 카메라", "후면 트리플 카메라", "망원"; Samsung Chrome: "camera2 2, facing back"
+const isUltra = (l) => /ultra|울트라|초광각/i.test(l) || /camera2?\s*2,/i.test(l);
+const isMain = (l) => /camera2?\s*0,/i.test(l) ||
+  (/back|rear|후면/i.test(l) && !/ultra|tele|dual|triple|울트라|듀얼|트리플|초광각|망원|front|전면/i.test(l));
+
+async function openCamera(deviceId) {
+  const stream = await startCamera(video, deviceId);
+  setupStill(stream);              // the still-picture taker belongs to the camera that is open
+  return stream.getVideoTracks()[0].getSettings().deviceId;
+}
+function trackZoomCaps() {
+  const t = video.srcObject && video.srcObject.getVideoTracks()[0];
+  const c = t && t.getCapabilities ? t.getCapabilities() : {};
+  return c.zoom ? { t, min: c.zoom.min, max: c.zoom.max } : null;
+}
+async function setHwZoom(value) {
+  const z = trackZoomCaps();
+  if (!z) return false;
+  const v = Math.max(z.min, Math.min(z.max, value));
+  try { await z.t.applyConstraints({ advanced: [{ zoom: v }] }); } catch (e) { return false; }
+  return Math.abs(v - value) < 0.05;
+}
+async function setupLenses(activeId) {
+  activeDevice = activeId;
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  let cams = all.filter((d) => /back|rear|environment|후면/i.test(d.label) || /camera2?\s*[02],/i.test(d.label));
+  if (cams.length === 0) cams = all;
+  const u = cams.find((d) => isUltra(d.label));
+  const m = cams.find((d) => isMain(d.label) && !isUltra(d.label));
+  lenses.ultra = u ? u.deviceId : null;
+  lenses.main = m ? m.deviceId : activeId;
+  levels = [1, 2, 3];
+  if (lenses.ultra && lenses.ultra !== lenses.main) levels.unshift(0.5);
+  else {
+    const z = trackZoomCaps();   // one "logical" camera: the phone may still zoom out below 1x by itself
+    if (z && z.min < 0.95) levels.unshift(Math.round(z.min * 10) / 10);
+  }
+  buildZoomBar();
+  await setZoom(1);              // start on the main lens
+}
+function zoomLabel(v, on) {
+  const n = v < 1 ? String(v).replace(/^0/, "") : String(v);
+  return on ? n + "×" : n;
+}
+function buildZoomBar() {
+  const bar = $("zoomBar");
+  bar.innerHTML = "";
+  for (const v of levels) {
+    const b = document.createElement("button");
+    b.dataset.z = v;
+    b.addEventListener("click", () => setZoom(v));
+    bar.appendChild(b);
+  }
+  bar.classList.toggle("show", levels.length > 1);
+  paintZoomBar();
+}
+function paintZoomBar() {
+  for (const b of $("zoomBar").children) {
+    const v = Number(b.dataset.z), on = v === zoomLevel;
+    b.classList.toggle("on", on);
+    b.textContent = zoomLabel(v, on);
+  }
+}
+async function setZoom(v) {
+  if (zoomBusy) return;
+  zoomBusy = true;
+  try {
+    const useUltra = v < 1 && lenses.ultra && lenses.ultra !== lenses.main;
+    const dev = useUltra ? lenses.ultra : lenses.main;
+    if (dev && dev !== activeDevice) activeDevice = await openCamera(dev);
+    const want = useUltra ? 1 : v;          // zoom still needed on the chosen lens
+    const hw = await setHwZoom(want);       // the phone's own zoom, if the browser offers it
+    dzoom = !hw && want > 1 ? want : 1;     // otherwise a centre crop
+    video.style.transform = dzoom > 1 ? `scale(${dzoom})` : "";
+    zoomLevel = v;
+    paintZoomBar();
+    viewChanged = true;                     // the picture jumped: start matching afresh
+    okSince = 0;
+    rearmed = true;
+  } catch (err) {
+    console.log("zoom failed", err);
+    if (!video.srcObject || !video.srcObject.active) note("이 렌즈를 열지 못했어요. 다른 줌을 눌러 주세요.", 4000);
+  } finally {
+    zoomBusy = false;
+  }
+}
+
 // ---- Sharper still picture, where the phone's browser can take one ----
 // The screen picture is only as sharp as the live view. Some browsers (Chrome on a Samsung
 // phone) can also take a real still picture with the camera, like the camera app does.
@@ -463,6 +561,8 @@ $("go").addEventListener("click", async () => {
 const canStill = HQ_ON && "ImageCapture" in window;
 let still = null, stillSize, stillBusy = false, stillFails = 0;
 function setupStill(stream) {
+  still = null;
+  stillSize = undefined;
   if (!canStill) return;
   try {
     still = new ImageCapture(stream.getVideoTracks()[0]);
@@ -486,7 +586,7 @@ async function sharpen(photo) {
       // Cut it to the shape of the screen picture, from the middle, the same way the live view is cut.
       const shape = photo.w / photo.h;
       if ((bmp.width > bmp.height) !== (photo.w > photo.h)) throw new Error("turned");   // came out sideways: do not use
-      const sw = Math.round(Math.min(bmp.width, bmp.height * shape)), sh = Math.round(sw / shape);
+      const sw = Math.round(Math.min(bmp.width, bmp.height * shape) / photo.zoom), sh = Math.round(sw / shape);   // digital zoom: only the middle
       if (sw < photo.w * 1.15) throw new Error("not sharper");
       if (sw < bmp.width * 0.99 || sh < bmp.height * 0.99) {
         if (sw * sh > 16e6) throw new Error("too big to cut");
@@ -540,7 +640,7 @@ function showPile(pop) {
 function shoot(auto) {
   if (photos.length >= MAX_PHOTOS) { note(`사진이 ${MAX_PHOTOS}장이에요. 찍은 사진을 눌러 저장하거나 지운 뒤 이어서 찍어요.`, 4000); return false; }
   if (!video.videoWidth) return false;
-  const c = grabFrame(video, stage.clientWidth, stage.clientHeight);
+  const c = grabFrame(video, stage.clientWidth, stage.clientHeight, dzoom);
   click();
   $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
   const t = document.createElement("canvas");        // small picture for the pile (fast)
@@ -549,7 +649,7 @@ function shoot(auto) {
   t.getContext("2d").drawImage(c, 0, 0, t.width, t.height);
   const thumb = t.toDataURL("image/jpeg", 0.7);
   const photo = { name: `photo_${Date.now()}.jpg`, thumb, url: thumb, blob: null, auto, w: c.width, h: c.height,
-    hq: false, pending: false, saved: false, gone: false };
+    zoom: dzoom, hq: false, pending: false, saved: false, gone: false };
   photos.unshift(photo);
   showPile(true);
   // The full-size file is made in the background (slower).
@@ -721,14 +821,17 @@ function run(landmarker) {
     const cw = stage.clientWidth, ch = stage.clientHeight;
     const vw = video.videoWidth, vh = video.videoHeight;
     const wantBody = !!frameData.body;
-    if (wantBody !== wasBody) { wasBody = wantBody; key = outline = axes = arms = null; }
+    if (wantBody !== wasBody || viewChanged) { wasBody = wantBody; viewChanged = false; key = outline = axes = arms = null; }
+    // Where a point of the camera frame is on the picture as shown (digital zoom included).
+    const z = dzoom;
+    const see = (p) => { const q = mapPoint(p, vw, vh, cw, ch); return z === 1 ? q : [(q[0] - 0.5) * z + 0.5, (q[1] - 0.5) * z + 0.5]; };
     let face = null, res = null;       // face = whatever is being followed: the face, or the body
     if (!wantBody) {
       res = landmarker.detectForVideo(video, now);
       face = res.faceLandmarks && res.faceLandmarks[0];
       if (frameData.upper && bodyFinder && tick++ % 2 === 0) {
         const b = bodyFinder.detectForVideo(video, now).landmarks[0];
-        if (b) { arms = smoothPoints(arms, [11, 12].map((k) => mapPoint(b[k], vw, vh, cw, ch)), 0.6); armsSeen = now; }
+        if (b) { arms = smoothPoints(arms, [11, 12].map((k) => see(b[k])), 0.6); armsSeen = now; }
         else if (now - armsSeen > FACE_LOST_MS) arms = null;
       }
     } else if (bodyFinder) {
@@ -736,12 +839,12 @@ function run(landmarker) {
       face = res.landmarks && res.landmarks[0];
     }
     if (face && wantBody) {
-      key = smoothPoints(key, JOINTS.map((k) => mapPoint(face[k], vw, vh, cw, ch)));
-      outline = smoothPoints(outline, face.map((p) => mapPoint(p, vw, vh, cw, ch)));
+      key = smoothPoints(key, JOINTS.map((k) => see(face[k])));
+      outline = smoothPoints(outline, face.map(see));
       lastSeen = now;
     } else if (face) {
-      key = smoothPoints(key, KEY.map((k) => mapPoint(face[k], vw, vh, cw, ch)));
-      outline = smoothPoints(outline, CONTOURS.oval[0].map((k) => mapPoint(face[k], vw, vh, cw, ch)));
+      key = smoothPoints(key, KEY.map((k) => see(face[k])));
+      outline = smoothPoints(outline, CONTOURS.oval[0].map((k) => see(face[k])));
       const pose = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];
       if (pose) axes = smoothAxes(axes, headAxes(pose.data));
       lastSeen = now;
