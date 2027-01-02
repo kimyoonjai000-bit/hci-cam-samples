@@ -54,24 +54,25 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .demo { display: block; width: 100%; aspect-ratio: 340 / 236; border-radius: 14px; margin: 10px 0 4px; }
 .demo-cap { font-size: 13px; color: #aaa; margin: 0 0 6px; }
 
-/* Composition picker (sample A) */
-.picker { width: 100%; margin-top: 8px; }
-.picker-title { font-size: 12.5px; color: #aaa; text-align: center; margin-bottom: 5px; }
-.picker-row { display: flex; justify-content: flex-start; gap: 8px; overflow-x: auto; padding: 4px 6px 2px; -webkit-overflow-scrolling: touch; }
+/* Composition picker (sample A): kinds of photo like the camera app's modes, then the example photos */
+.picker { width: 100%; margin-top: 6px; }
+.picker-row { display: flex; justify-content: flex-start; gap: 8px; overflow-x: auto; padding: 4px 10px 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.picker-row::-webkit-scrollbar { display: none; }
 .picker-row .pick { flex: 0 0 auto; }
-.pick { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #bbb; font-size: 11px; font-family: inherit; white-space: nowrap; }
-.pick canvas, .pick img { display: block; width: 63px; height: 84px; object-fit: cover; border-radius: 8px; outline: 3px solid transparent; outline-offset: 1px; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, .78); font-size: 11px; font-family: inherit; white-space: nowrap; }
+.pick canvas, .pick img { display: block; width: 63px; height: 84px; object-fit: cover; border-radius: 8px; outline: 2.5px solid transparent; outline-offset: 1.5px; }
 .pick.on { color: #ffd84d; font-weight: 700; }
 .pick.on canvas, .pick.on img { outline-color: #ffd84d; }
 
 /* "내 사진" tile in the picker */
 .pick.add .plus { display: flex; align-items: center; justify-content: center; width: 63px; height: 84px; border-radius: 8px;
-  border: 2px dashed #777; color: #ddd; font-size: 30px; font-weight: 300; }
+  background: rgba(255, 255, 255, .14); color: #fff; font-size: 28px; font-weight: 300; }
 
-/* Category tabs above the picker */
-.tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
-.tab { padding: 6px 14px; border-radius: 99px; border: 1px solid #555; background: none; color: #bbb; font-size: 13.5px; font-family: inherit; }
-.tab.on { background: #ffd84d; border-color: #ffd84d; color: #111; font-weight: 700; }
+/* Kinds of photo above the picker: plain words, the chosen one in yellow */
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 2px; }
+.tab { padding: 6px 8px; border: 0; background: none; color: rgba(255, 255, 255, .7); font-size: 13.5px; line-height: 1.25; font-family: inherit; }
+.tab.on { color: #ffd84d; font-weight: 700; }
+.tab small { margin-left: 3px; font-size: 11px; font-weight: 400; opacity: .75; }
 
 /* ---- Sample B: grid, numbers, zoom bar, photo strip, viewer ---- */
 .bbar { display: flex; gap: 8px; width: 100%; align-items: stretch; margin-bottom: 8px; }
@@ -105,37 +106,57 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .viewer .vbar button { flex: 1; height: 48px; border-radius: 14px; border: 0; background: #2a2a2a; color: #fff; font-size: 16px; font-family: inherit; }
 .viewer .vbar button.primary { background: #ffd84d; color: #111; font-weight: 700; }
 
-/* ---- Sample A: the line under the camera picture, shutter row, photo pile, "조절" panel ---- */
-/* One line under the camera picture (v22): the side view on the left, and the ONE thing to fix now.
-   Yellow = the one holding the phone fixes it, blue = the one in the picture, green = everything is met. */
-.fixrow { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; margin-top: 8px; }
-.sideview { flex: 0 0 auto; width: 60px; height: 60px; border-radius: 12px; background: #1c1c1c; }
-.fix { flex: 1; min-width: 0; height: 60px; display: flex; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 12px; background: #1c1c1c; color: #999; white-space: nowrap; transition: background-color .15s; }
-.fix .who { font-size: 15px; font-weight: 700; }
-.fix .what { font-size: 16px; font-weight: 700; }
-.fix.cam, .fix.subj, .fix.ok { color: #111; }
-.fix.cam .what, .fix.subj .what, .fix.ok .what { font-size: 27px; font-weight: 800; }
-.fix.cam { background: #ffd84d; }
-.fix.subj { background: #6ec6ff; }
-.fix.ok { background: #3ddc84; }
+/* ---- Sample A (v23): the shooting screen looks like the phone's camera app ---- */
+/* The camera picture fills the screen as a blurred, dark backdrop. The bright 3:4 picture on top
+   of it is the only part that is taken; nothing is laid over it except the zoom. */
+#app.cam { padding: 6px 0 8px; }
+#app.cam > * { position: relative; z-index: 1; }
+#app.cam > .backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #111; }
+.backdrop canvas { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(18px) brightness(.42); transform: scale(1.2); }
+.cam .stage { border-radius: 16px; outline-width: 3px; }
+
+/* One quiet line under the camera picture: the side view, then who fixes what, in small letters.
+   Yellow = the one holding the phone, blue = the one in the picture, green = everything is met. */
+.fixrow { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 6px; padding: 0 10px; }
+.sideview { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 10px; background: rgba(0, 0, 0, .38); }
+.fix { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px; border-radius: 99px; background: rgba(0, 0, 0, .38);
+  color: rgba(255, 255, 255, .62); font-size: 13px; line-height: 1; white-space: nowrap; }
+.fix.cam { --who: #ffd84d; }
+.fix.subj { --who: #6ec6ff; }
+.fix.ok { --who: #3ddc84; }
+.fix .dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--who, rgba(255, 255, 255, .35)); transition: background-color .15s; }
+.fix .who { color: rgba(255, 255, 255, .8); }
+.fix .who:empty { display: none; }
+.fix .what { font-size: 14px; font-weight: 700; color: var(--who, inherit); }
+
+/* Short messages at the top of the camera picture */
+.toast { position: absolute; left: 8px; right: 8px; top: 8px; text-align: center; pointer-events: none; }
+.toast span { display: inline-block; max-width: 100%; padding: 5px 11px; border-radius: 14px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; line-height: 1.4; }
+.toast span:empty { display: none; }
 
 /* Photo pile, shutter, "조절" button */
-.ctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; max-width: 420px; margin-top: 8px; }
-.ctrl .tool:first-child { justify-self: start; margin-left: 18px; }
-.ctrl .tool:last-child { justify-self: end; margin-right: 18px; }
-.shutter { position: relative; width: 62px; height: 62px; padding: 0; border-radius: 50%; border: 4px solid #fff; background: #111; }
-.shutter::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #fff; transition: inset .08s; }
-.shutter:active::after { inset: 9px; }
+.ctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; max-width: 420px; margin-top: 6px; }
+.ctrl .tool:first-child { justify-self: start; margin-left: 22px; }
+.ctrl .tool:last-child { justify-self: end; margin-right: 22px; }
+.shutter { position: relative; width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 4px solid #fff; background: none; }
+.shutter::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #fff; transition: inset .08s; }
+.shutter:active::after { inset: 8px; }
+/* Nearly matched: green, so it can be pressed by hand */
+.shutter.near { border-color: #3ddc84; }
+.shutter.near::after { background: #3ddc84; }
 .tool { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; padding: 0; border: 0; background: none;
-  color: #ddd; font-size: 11px; font-family: inherit; white-space: nowrap; }
+  color: rgba(255, 255, 255, .85); font-size: 11px; line-height: 1.2; font-family: inherit; white-space: nowrap; }
 .tool .box { position: relative; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px;
-  border-radius: 10px; border: 1px solid #555; background: #222; }
-.tool.on { color: #ffd84d; font-weight: 700; }
-.tool.on .box { background: #ffd84d; border-color: #ffd84d; color: #111; }
-.pile .box { border: 2px dashed #666; background: none; }
-.pile.has .box { border-color: transparent; }
-.pile .box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 2px solid #fff; }
+  border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; }
+.tool .shut, .tool.on .open { display: none; }
+.tool.on .shut { display: block; }
+.tool.on .box { background: #fff; color: #111; }
+/* A dot on the "조절" button: this composition's frame has been resized or mirrored. */
+.tool.changed .box::after { content: ""; position: absolute; right: 0; top: 0; width: 10px; height: 10px; border-radius: 50%;
+  background: #ffd84d; box-shadow: 0 0 0 2px rgba(0, 0, 0, .45); }
+.pile .box { border-radius: 10px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); }
+.pile.has .box { background: none; box-shadow: none; }
+.pile .box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 9px; border: 2px solid #fff; }
 .pile .box img.p1 { transform: rotate(-9deg) translate(-3px, 1px); }
 .pile .box img.p2 { transform: rotate(8deg) translate(3px, 1px); }
 .pile .n { position: absolute; z-index: 2; right: -8px; top: -8px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px;
@@ -148,29 +169,21 @@ ol { padding-left: 22px; margin: 12px 0 18px; }
 .pick.flip img { transform: scaleX(-1); }
 .viewer .vmeta { text-align: center; font-size: 12px; color: #aaa; min-height: 18px; }
 
-/* Sample A (v20): green shutter when nearly matched */
-.shutter.near { border-color: #3ddc84; }
-.shutter.near::after { background: #3ddc84; }
-
-/* Sample A (v22): the "조절" panel with the frame size and the mirror switch. It opens over the
-   tabs and the example photos, so the camera picture and the line under it stay in view. */
+/* The "조절" panel with the frame size and the mirror switch. It opens over the kinds of photo
+   and the example photos, so the camera picture and the line under it stay in view. */
 .pickwrap { position: relative; }
-.adjust { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 6px;
-  padding: 0 10px; background: #111; }
-.adjust .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 400px; width: 100%; margin: 0 auto; }
-.adjust .lab { font-size: 15px; color: #ddd; }
-.sizer { display: flex; align-items: center; border-radius: 99px; background: #222; border: 1px solid #555; }
+.pickwrap.adjusting .tabs, .pickwrap.adjusting .picker-row { visibility: hidden; }
+.adjust { position: absolute; inset: 0 8px; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: 0 16px; border-radius: 16px; background: #1c1c1c; }
+.adjust .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adjust .lab { font-size: 14.5px; color: #e6e6e6; }
+.sizer { display: flex; align-items: center; border-radius: 99px; background: rgba(255, 255, 255, .12); }
 .sizer button { height: 38px; min-width: 46px; padding: 0 4px; border: 0; background: none; color: #fff; font-size: 20px; font-family: inherit; }
 .sizer #sizeNow { min-width: 58px; font-size: 14px; }
 .switch { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; min-width: 112px; padding: 0 14px;
-  border-radius: 99px; border: 1px solid #555; background: #222; color: #ddd; font-size: 14px; font-family: inherit; }
-.switch.on { background: #ffd84d; border-color: #ffd84d; color: #111; font-weight: 700; }
-.adjust .done { align-self: center; height: 30px; padding: 0 22px; border-radius: 99px; border: 1px solid #555; background: none;
-  color: #ddd; font-size: 13.5px; font-family: inherit; }
-/* A dot on the "조절" button: this composition's frame has been resized or mirrored. */
-.tool.changed .box::after { content: ""; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%;
-  background: #ffd84d; box-shadow: 0 0 0 2px #111; }
+  border-radius: 99px; border: 0; background: rgba(255, 255, 255, .12); color: #e6e6e6; font-size: 14px; font-family: inherit; }
+.switch.on { background: #ffd84d; color: #111; font-weight: 700; }
 
-/* Sample A (v21): zoom bar on the camera picture, bottom middle */
-.stage .zoombar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); margin: 0; padding: 3px; background: rgba(0, 0, 0, .55); }
+/* Zoom bar on the camera picture, bottom middle */
+.stage .zoombar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); margin: 0; padding: 3px; background: rgba(0, 0, 0, .5); }
 .stage .zoombar button { min-width: 38px; height: 30px; color: #fff; }
